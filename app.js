@@ -948,7 +948,7 @@ function fuelStats(plate) {
 }
 function fuelLine(e) {
   if (e.type !== 'น้ำมัน' || !(Number(e.liters) > 0)) return '';
-  return [e.fuelType ? esc(e.fuelType) : '', f2(e.liters) + ' ลิตร', e.pricePerL !== '' && e.pricePerL != null ? f2(e.pricePerL) + ' บาท/ลิตร' : '', e.station ? '⛽ ' + esc(e.station) : ''].filter(Boolean).join(' · ');
+  return [e.fuelType ? esc(e.fuelType) : '', f2(e.liters) + ' ลิตร', e.pricePerL !== '' && e.pricePerL != null ? f2(e.pricePerL) + ' บาท/ลิตร' : ''].filter(Boolean).join(' · ');
 }
 function fuelCard(car) {
   var st = fuelStats(car.plate);
@@ -961,14 +961,10 @@ function fuelCard(car) {
     (st.avgPrice !== null ? kv('ราคาเฉลี่ย', f2(st.avgPrice) + ' บาท/ลิตร') : '') +
     kv('เติมแล้ว', st.count + ' ครั้ง · ' + f1(st.totalL) + ' ลิตร') + '</div>';
 }
-function recentStations() {
-  var cnt = {}; (S.allExp || []).forEach(function (e) { if (e.type === 'น้ำมัน' && e.station) cnt[e.station] = (cnt[e.station] || 0) + 1; });
-  return Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 4);
-}
 function fuelInner(car) {
   var rows = fuelRows(car.plate), last = rows[rows.length - 1];
   var def = (last && last.fuelType) || guessFuel(car.fuel), lp = last && last.pricePerL !== '' ? Number(last.pricePerL) : 0;
-  var rs = recentStations(), st = fuelStats(car.plate);
+  var st = fuelStats(car.plate);
   return '<div class="fb-top"><span class="fb-h">⛽ รายละเอียดน้ำมัน</span>' + (st.kmpl !== null ? '<span class="fb-stat">เฉลี่ย <b>' + f1(st.kmpl) + '</b> กม./ลิตร</span>' : '') + '</div>' +
     '<div class="fb-row2"><select name="fuelType" aria-label="ชนิดน้ำมัน">' + FUEL_TYPES.map(function (t) { return '<option' + (t === def ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
     '<div class="fb-mode" role="group" aria-label="ใส่ข้อมูลที่เติมเป็น"><button type="button" data-fm="baht">บาท</button><button type="button" data-fm="lit">ลิตร</button></div></div>' +
@@ -978,10 +974,7 @@ function fuelInner(car) {
     '<div class="fb-calc" id="fbCalc"></div>' +
     '<div class="fb-odo"><div class="fbc"><label>เลขไมล์ตอนเติม (กม.)</label><div class="fb-odorow"><input name="odo" type="number" inputmode="numeric" min="0" step="1" placeholder="ดูจากหน้าปัด">' +
     (car.lastOdo !== '' ? '<button type="button" class="usebtn" id="fbUseOdo" data-v="' + esc(car.lastOdo) + '">ล่าสุด ' + km(car.lastOdo) + '</button>' : '') + '</div></div>' +
-    '<label class="chk"><input type="checkbox" name="fullTankChk" checked><span>เติมเต็มถัง</span></label></div>' +
-    '<label>ปั๊มน้ำมัน</label>' +
-    (rs.length ? '<div class="qchips" data-field="station" id="stRecent">' + rs.map(function (v) { return '<button type="button" class="qchip" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>' : '') +
-    '<input name="station" maxlength="80" placeholder="พิมพ์ชื่อปั๊ม เช่น PTT สาขาสีลม">';
+    '<label class="chk"><input type="checkbox" name="fullTankChk" checked><span>เติมเต็มถัง</span></label></div>';
 }
 function viewExpense() {
   if (!S.cars.length) return '<div class="card">ยังไม่มีรถในระบบ ให้แอดมินเพิ่มในแท็บ "จัดการ"</div>';
@@ -994,7 +987,7 @@ function viewExpense() {
     '<div id="amtTop"><div id="amtBlock"><label id="amtLbl">จำนวนเงิน (บาท)</label><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div></div>' +
     '<div id="fuelBox" class="fuelbox hide">' + fuelInner(car) + '</div>' +
     '<label>หมายเหตุ</label><input name="note" maxlength="300">' +
-    nameField('ผู้บันทึก') + imageField('แนบรูปใบเสร็จ') + '<button type="submit">บันทึก</button></form>';
+    imageField('แนบรูปใบเสร็จ') + '<button type="submit">บันทึก</button></form>';
 }
 
 // ผูกพฤติกรรมของกล่องน้ำมัน: แสดงเมื่อเลือกประเภท "น้ำมัน", คำนวณลิตร/ราคาต่อลิตร, เลือกปั๊มที่เคยเติม
@@ -1030,9 +1023,6 @@ function bindExpense() {
       b.addEventListener('click', function () { if (mode === b.dataset.fm) return; mode = b.dataset.fm; sset('localStorage', 'fuelMode', mode); f.elements['amount'].value = ''; f.elements['liters'].value = ''; applyMode(); (mode === 'baht' ? f.elements['amount'] : f.elements['liters']).focus(); });
     });
     var u = $('#fbUseOdo'); if (u) u.addEventListener('click', function () { f.elements['odo'].value = u.dataset.v; });
-    // เลือกปั๊มจากปุ่มลัด แล้วทำเครื่องหมายเฉพาะปุ่มที่เลือก
-    var rg = $('#stRecent'); if (rg) rg.addEventListener('click', function (e) { var c = e.target.closest('.qchip'); if (!c) return; rg.querySelectorAll('.qchip').forEach(function (x) { x.classList.toggle('on', x === c); }); });
-    f.elements['station'].addEventListener('input', function () { document.querySelectorAll('#stRecent .qchip').forEach(function (x) { x.classList.toggle('on', x.dataset.v === f.elements['station'].value); }); });
   }
   // ช่องจำนวนเงินเป็นช่องเดียว ย้ายตำแหน่งไปอยู่ในแถบรายละเอียดน้ำมันเมื่อเลือกประเภทน้ำมัน
   function place() {
@@ -1851,8 +1841,8 @@ function bindForms() {
     return { name: d.name, plate: S.plate, date: d.date, type: d.type, detail: d.detail, odo: d.odo, shop: d.shop, cost: d.cost, nextDate: d.nextDate, nextOdo: d.nextOdo, images: pendingImages };
   }, 'บันทึกประวัติซ่อมบำรุงแล้ว', function () { S.hist = {}; S.tab = 'car'; S.sub = 'maint'; S.mopen = false; S.mdef = ''; });
   hook('#fExpense', 'addExpense', function (d) {
-    var o = { name: d.name, plate: d.plate, date: d.date, type: d.type, amount: d.amount, note: d.note, images: pendingImages };
-    if (d.type === 'น้ำมัน') { o.fuelType = d.fuelType; o.pricePerL = d.pricePerL; o.liters = d.liters; o.station = d.station; o.odo = d.odo; o.fullTank = d.fullTankChk ? 'Y' : 'N'; }
+    var o = { name: S.name || 'ไม่ระบุ', plate: d.plate, date: d.date, type: d.type, amount: d.amount, note: d.note, images: pendingImages };
+    if (d.type === 'น้ำมัน') { o.fuelType = d.fuelType; o.pricePerL = d.pricePerL; o.liters = d.liters; o.odo = d.odo; o.fullTank = d.fullTankChk ? 'Y' : 'N'; }
     return o;
   }, null, after('home'), function (d) {
     if (d.type !== 'น้ำมัน') return '';
@@ -2135,7 +2125,7 @@ async function exportReport(btn) {
         return [u.ts, u.plate, u.name, u.purpose, u.dest || '', u.odoStart, u.odoEnd, u.odoEnd !== '' ? Number(u.odoEnd) - Number(u.odoStart) : '', u.returnTs, u.returnName,
           u.status === 'open' ? 'ยังไม่คืน' : u.status === 'cancelled' ? 'ยกเลิก' : 'คืนแล้ว'];
       })));
-    add('ค่าใช้จ่าย', [['วันที่', 'ทะเบียน', 'ประเภท', 'จำนวนเงิน', 'ชนิดน้ำมัน', 'ราคาต่อลิตร', 'ลิตร', 'ปั๊ม', 'เลขไมล์ตอนเติม', 'หมายเหตุ', 'ผู้บันทึก']].concat(d.expenses.map(function (e) { return [e.date, e.plate, e.type, Number(e.amount) || 0, e.fuelType || '', e.pricePerL === '' || e.pricePerL == null ? '' : Number(e.pricePerL), e.liters === '' || e.liters == null ? '' : Number(e.liters), e.station || '', e.odo === '' || e.odo == null ? '' : Number(e.odo), e.note, e.name]; })));
+    add('ค่าใช้จ่าย', [['วันที่', 'ทะเบียน', 'ประเภท', 'จำนวนเงิน', 'ชนิดน้ำมัน', 'ราคาต่อลิตร', 'ลิตร', 'เลขไมล์ตอนเติม', 'หมายเหตุ', 'ผู้บันทึก']].concat(d.expenses.map(function (e) { return [e.date, e.plate, e.type, Number(e.amount) || 0, e.fuelType || '', e.pricePerL === '' || e.pricePerL == null ? '' : Number(e.pricePerL), e.liters === '' || e.liters == null ? '' : Number(e.liters), e.odo === '' || e.odo == null ? '' : Number(e.odo), e.note, e.name]; })));
     add('ซ่อมบำรุง', [['วันที่', 'ทะเบียน', 'ประเภท', 'รายละเอียด', 'อู่/ร้าน', 'เลขไมล์', 'ค่าใช้จ่าย', 'ผู้บันทึก']].concat(d.maint.map(function (m) { return [m.date, m.plate, m.type, m.detail, m.shop, m.odo, m.cost, m.name]; })));
     var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     var url = URL.createObjectURL(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
