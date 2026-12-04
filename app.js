@@ -969,17 +969,16 @@ function fuelInner(car) {
   var rows = fuelRows(car.plate), last = rows[rows.length - 1];
   var def = (last && last.fuelType) || guessFuel(car.fuel), lp = last && last.pricePerL !== '' ? Number(last.pricePerL) : 0;
   var rs = recentStations(), st = fuelStats(car.plate);
-  return '<div class="fb-h">⛽ รายละเอียดน้ำมัน</div>' +
-    (st.kmpl !== null ? '<div class="fb-stat">รถคันนี้กิน <b>' + f1(st.kmpl) + '</b> กม./ลิตร (เฉลี่ย)' + (st.last !== null ? ' · ครั้งล่าสุด ' + f1(st.last) : '') + '</div>' : '') +
-    '<label>ชนิดน้ำมัน</label><select name="fuelType">' + FUEL_TYPES.map(function (t) { return '<option' + (t === def ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
-    '<label>ใส่ข้อมูลที่เติมเป็น</label><div class="fb-mode" role="group"><button type="button" data-fm="baht">ใส่เป็นบาท</button><button type="button" data-fm="lit">ใส่เป็นลิตร</button></div>' +
+  return '<div class="fb-top"><span class="fb-h">⛽ รายละเอียดน้ำมัน</span>' + (st.kmpl !== null ? '<span class="fb-stat">เฉลี่ย <b>' + f1(st.kmpl) + '</b> กม./ลิตร</span>' : '') + '</div>' +
+    '<div class="fb-row2"><select name="fuelType" aria-label="ชนิดน้ำมัน">' + FUEL_TYPES.map(function (t) { return '<option' + (t === def ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+    '<div class="fb-mode" role="group" aria-label="ใส่ข้อมูลที่เติมเป็น"><button type="button" data-fm="baht">บาท</button><button type="button" data-fm="lit">ลิตร</button></div></div>' +
     '<div class="fb-grid" id="fbGrid"><div class="fbc fbc-amt" id="amtCell"></div>' +
-    '<div class="fbc fbc-price"><label>ราคาต่อลิตร (บาท) <span class="req">*</span></label><input name="pricePerL" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="' + (lp ? 'ครั้งก่อน ' + f2(lp) : 'เช่น 38.45') + '"></div>' +
-    '<div class="fbc fbc-lit"><label id="litLbl">จำนวนลิตร</label><input name="liters" type="number" inputmode="decimal" min="0.01" step="0.01"></div></div>' +
-    '<div class="fb-calc mute" id="fbCalc"></div>' +
-    '<label>เลขไมล์ตอนเติม (กม.) <span class="mute" style="font-weight:400">ใช้คำนวณ กม./ลิตร</span></label><input name="odo" type="number" inputmode="numeric" min="0" step="1" placeholder="ดูจากหน้าปัดรถ">' +
-    (car.lastOdo !== '' ? '<button type="button" class="usebtn" id="fbUseOdo" data-v="' + esc(car.lastOdo) + '">ใช้เลขไมล์ล่าสุด (' + km(car.lastOdo) + ')</button>' : '') +
-    '<label class="chk"><input type="checkbox" name="fullTankChk" checked> เติมเต็มถัง <span class="mute">(ติ๊กออกถ้าเติมไม่เต็มถัง)</span></label>' +
+    '<div class="fbc fbc-price"><label>บาท/ลิตร <span class="req">*</span></label><input name="pricePerL" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="' + (lp ? f2(lp) : '38.45') + '"></div>' +
+    '<div class="fbc fbc-lit"><label id="litLbl">ลิตร</label><input name="liters" type="number" inputmode="decimal" min="0.01" step="0.01"></div></div>' +
+    '<div class="fb-calc" id="fbCalc"></div>' +
+    '<div class="fb-odo"><div class="fbc"><label>เลขไมล์ตอนเติม (กม.)</label><div class="fb-odorow"><input name="odo" type="number" inputmode="numeric" min="0" step="1" placeholder="ดูจากหน้าปัด">' +
+    (car.lastOdo !== '' ? '<button type="button" class="usebtn" id="fbUseOdo" data-v="' + esc(car.lastOdo) + '">ล่าสุด ' + km(car.lastOdo) + '</button>' : '') + '</div></div>' +
+    '<label class="chk"><input type="checkbox" name="fullTankChk" checked><span>เติมเต็มถัง</span></label></div>' +
     '<label>ปั๊มน้ำมัน</label>' +
     (rs.length ? '<div class="qchips" data-field="station" id="stRecent">' + rs.map(function (v) { return '<button type="button" class="qchip" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>' : '') +
     '<input name="station" maxlength="80" placeholder="พิมพ์ชื่อปั๊ม เช่น PTT สาขาสีลม">';
@@ -1009,9 +1008,7 @@ function bindExpense() {
     var A = f.elements['amount'], P = f.elements['pricePerL'], L = f.elements['liters'], pv = Number(P.value), out = $('#fbCalc');
     if (mode === 'baht') { var a = Number(A.value); L.value = a > 0 && pv > 0 ? (a / pv).toFixed(2) : ''; }
     else { var l = Number(L.value); A.value = l > 0 && pv > 0 ? (l * pv).toFixed(2) : ''; }
-    var av = Number(A.value), lv = Number(L.value);
-    out.innerHTML = av > 0 && pv > 0 && lv > 0 ? '≈ <b>' + f2(av) + '</b> บาท · <b>' + f2(lv) + '</b> ลิตร · <b>' + f2(pv) + '</b> บาท/ลิตร' + (pv < 10 || pv > 100 ? ' <span class="cd-bad">ราคาดูผิดปกติ</span>' : '') :
-      (mode === 'baht' ? 'กรอกจำนวนเงินกับราคาต่อลิตร ระบบจะคำนวณจำนวนลิตรให้' : 'กรอกจำนวนลิตรกับราคาต่อลิตร ระบบจะคำนวณจำนวนเงินให้');
+    out.innerHTML = pv > 0 && (pv < 10 || pv > 100) ? '<span class="cd-bad">ราคาต่อลิตร ' + f2(pv) + ' บาท ดูผิดปกติ</span>' : '';
   }
   function applyMode() {
     var g = $('#fbGrid'), A = f.elements['amount'], L = f.elements['liters'], on = isFuel();
@@ -1020,10 +1017,10 @@ function bindExpense() {
     box.querySelectorAll('[data-fm]').forEach(function (b) { b.classList.toggle('on', b.dataset.fm === mode); });
     A.readOnly = on && mode === 'lit'; L.readOnly = on && mode === 'baht';
     A.required = on ? mode === 'baht' : true; L.required = on && mode === 'lit';
-    A.placeholder = on && mode === 'lit' ? 'คำนวณให้' : ''; L.placeholder = mode === 'baht' ? 'คำนวณให้' : 'เช่น 24.50';
+    A.placeholder = on && mode === 'lit' ? '-' : ''; L.placeholder = mode === 'baht' ? '-' : '24.50';
     A.classList.toggle('calc', on && mode === 'lit'); L.classList.toggle('calc', mode === 'baht');
-    $('#amtLbl').innerHTML = 'จำนวนเงิน (บาท)' + (on && mode === 'lit' ? ' <span class="mute">· คำนวณให้</span>' : '');
-    $('#litLbl').innerHTML = 'จำนวนลิตร' + (mode === 'baht' ? ' <span class="mute">· คำนวณให้</span>' : '');
+    $('#amtLbl').innerHTML = on ? (mode === 'lit' ? 'เงิน (บาท) <span class="mute">คำนวณ</span>' : 'เงิน (บาท)') : 'จำนวนเงิน (บาท)';
+    $('#litLbl').innerHTML = 'ลิตร' + (mode === 'baht' ? ' <span class="mute">คำนวณ</span>' : '');
     calc();
   }
   function bindBox() {

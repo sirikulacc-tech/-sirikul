@@ -1064,3 +1064,32 @@ header.carhead .hx .hx-co:active { background:rgba(255,255,255,.22); }
 .fb-grid.m-lit .fbc-lit { order:1; } .fb-grid.m-lit .fbc-price { order:2; } .fb-grid.m-lit .fbc-amt { order:3; grid-column:1 / -1; }
 #fExpense input.calc { background:color-mix(in srgb, var(--pri) 8%, var(--card)); border-style:dashed; color:var(--ink); font-weight:700; }
 .fb-calc { margin-top:10px; }
+
+/* ===== กล่องน้ำมันแบบกะทัดรัด ===== */
+.fuelbox { margin:10px 0 2px; padding:10px 12px 12px; border-radius:14px; }
+.fuelbox label { margin-top:8px; margin-bottom:3px; font-size:12.5px; line-height:1.2; }
+.fuelbox input, .fuelbox select { padding:8px 10px; font-size:15px; border-radius:10px; }
+.fb-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.fb-top .fb-h { font-size:14.5px; }
+.fb-top .fb-stat { margin:0; padding:2px 9px; border-radius:99px; font-size:12px; background:var(--card); }
+.fb-top .fb-stat b { font-size:13px; }
+.fb-row2 { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; margin-top:8px; }
+.fb-row2 select { min-width:0; }
+.fb-mode { margin:0; display:flex; gap:3px; padding:3px; border-radius:11px; }
+.fb-mode button { padding:7px 14px; font-size:14px; border-radius:8px; }
+.fb-grid { grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-top:0; }
+.fb-grid .fbc label { margin-top:8px; white-space:nowrap; }
+.fb-grid .fbc label .mute { font-weight:600; font-size:11px; }
+.fb-grid.m-baht .fbc-lit, .fb-grid.m-lit .fbc-amt { grid-column:auto; }
+.fb-grid input { padding-left:8px; padding-right:8px; min-width:0; }
+.fb-calc { margin:6px 0 0; padding:0; background:none; font-size:12.5px; }
+.fb-calc:empty { display:none; }
+.fb-odo { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end; }
+.fb-odorow { display:flex; gap:6px; }
+.fb-odorow input { flex:1; min-width:0; }
+.fb-odorow .usebtn { flex:none; width:auto; margin:0; padding:0 10px; border-radius:10px; font-size:13px; white-space:nowrap; }
+.fuelbox .chk { margin:0 0 8px; display:flex; align-items:center; gap:6px; font-size:14px; white-space:nowrap; }
+.fuelbox .chk input { width:18px; height:18px; }
+.fuelbox .chk span { font-weight:600; }
+.fuelbox .qchips { margin:0 0 6px; gap:6px; }
+.fuelbox .qchip { padding:5px 11px; font-size:13px; }
