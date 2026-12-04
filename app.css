@@ -1093,3 +1093,21 @@ header.carhead .hx .hx-co:active { background:rgba(255,255,255,.22); }
 .fuelbox .chk span { font-weight:600; }
 .fuelbox .qchips { margin:0 0 6px; gap:6px; }
 .fuelbox .qchip { padding:5px 11px; font-size:13px; }
+
+/* ===== ฟอร์มบันทึกค่าใช้จ่ายแบบกะทัดรัด ===== */
+#fExpense.xform { padding:14px 14px 16px; }
+.xhead { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:2px; }
+.xhead h2 { margin:0; font-size:18px; }
+.xhead .mute { font-size:12.5px; }
+.xform label { margin-top:10px; margin-bottom:4px; font-size:13px; }
+.xform input, .xform select { padding:10px 12px; font-size:15.5px; border-radius:11px; }
+.xform .xcar { margin:10px 0 0; display:flex; align-items:center; gap:10px; }
+.xform .xcar span { font-weight:700; }
+.xrow { display:grid; grid-template-columns:1.15fr 1fr; gap:10px; }
+.xrow > div { min-width:0; }
+.xform .opt { font-weight:500; font-size:11.5px; margin-left:4px; }
+.xphoto { margin-top:12px; }
+.xphoto input[type=file] { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.xphoto .phbtn { margin:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:11px 14px; border-radius:12px; border:1.5px dashed color-mix(in srgb, var(--pri) 55%, transparent); background:var(--pri-soft); color:var(--pri); font-size:14.5px; font-weight:700; cursor:pointer; }
+.xphoto .thumbs { margin-top:8px; }
+#fExpense.xform > button[type=submit] { margin-top:14px; }

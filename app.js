@@ -979,15 +979,16 @@ function fuelInner(car) {
 function viewExpense() {
   if (!S.cars.length) return '<div class="card">ยังไม่มีรถในระบบ ให้แอดมินเพิ่มในแท็บ "จัดการ"</div>';
   var car = curCar();
-  return '<form class="card" id="fExpense"><h2>บันทึกค่าใช้จ่าย</h2><div class="mute" style="font-size:14px">ค่าซ่อมบำรุงให้บันทึกที่หน้ารถ เมนู "ซ่อมบำรุง"</div>' +
-    (S.locked ? (function () { var c = curCar(); return '<input type="hidden" name="plate" value="' + esc(c.plate) + '"><label>ทะเบียนรถ</label><div class="lockcar">' + plateHtml(c, 'sm') + '<span>' + esc(c.model || '') + '</span></div>'; })()
-      : '<label>ทะเบียนรถ</label><select name="plate">' + carOptions() + '</select>') +
-    '<label>วันที่</label><input name="date" type="date" value="' + today() + '" required>' +
-    '<label>ประเภท</label><select name="type">' + S.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
+  var carRow = S.locked ? (function () { var c = curCar(); return '<input type="hidden" name="plate" value="' + esc(c.plate) + '"><div class="lockcar xcar">' + plateHtml(c, 'sm') + '<span>' + esc(c.model || '') + '</span></div>'; })()
+    : '<label>ทะเบียนรถ</label><select name="plate">' + carOptions() + '</select>';
+  return '<form class="card xform" id="fExpense"><div class="xhead"><h2>บันทึกค่าใช้จ่าย</h2><span class="mute">ค่าซ่อมบำรุงไปที่เมนู "ซ่อมบำรุง"</span></div>' + carRow +
+    '<div class="xrow"><div><label>วันที่</label><input name="date" type="date" value="' + today() + '" required></div>' +
+    '<div><label>ประเภท</label><select name="type">' + S.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
     '<div id="amtTop"><div id="amtBlock"><label id="amtLbl">จำนวนเงิน (บาท)</label><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div></div>' +
     '<div id="fuelBox" class="fuelbox hide">' + fuelInner(car) + '</div>' +
-    '<label>หมายเหตุ</label><input name="note" maxlength="300">' +
-    imageField('แนบรูปใบเสร็จ') + '<button type="submit">บันทึก</button></form>';
+    '<label>หมายเหตุ <span class="mute opt">ไม่บังคับ</span></label><input name="note" maxlength="300" placeholder="รายละเอียดเพิ่มเติม">' +
+    '<div class="xphoto"><label for="imgs" class="phbtn">📷 แนบรูปใบเสร็จ <span class="mute opt">ไม่บังคับ · ไม่เกิน 5 รูป</span></label><input type="file" id="imgs" accept="image/*" multiple><div class="thumbs" id="thumbs"></div></div>' +
+    '<button type="submit">บันทึก</button></form>';
 }
 
 // ผูกพฤติกรรมของกล่องน้ำมัน: แสดงเมื่อเลือกประเภท "น้ำมัน", คำนวณลิตร/ราคาต่อลิตร, เลือกปั๊มที่เคยเติม
@@ -1037,6 +1038,7 @@ function bindExpense() {
   typeSel.addEventListener('change', function () {
     if (!isFuel()) { f.elements['amount'].readOnly = false; }
     sync();
+    if (isFuel() && mode === 'baht') f.elements['pricePerL'].focus({ preventScroll: true });
   });
   f.elements['amount'].addEventListener('input', calc);
   var ps = f.querySelector('select[name=plate]');
