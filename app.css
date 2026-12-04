@@ -1051,3 +1051,16 @@ header.carhead .hx .hx-co:active { background:rgba(255,255,255,.22); }
 @keyframes fxPrev { from { transform:translateX(-34px); opacity:0; } to { transform:none; opacity:1; } }
 .fx-next { animation:fxNext .28s cubic-bezier(.2,.8,.2,1) both; } .fx-prev { animation:fxPrev .28s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .fx-next, .fx-prev { animation:none; } }
+
+/* ===== รายละเอียดน้ำมัน: เลือกใส่เป็นบาท/ลิตร จำนวนเงินอยู่ในกล่องน้ำมัน ===== */
+.fb-mode { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; border-radius:14px; background:var(--card); border:1px solid var(--line); margin-top:6px; }
+.fb-mode button { margin:0; padding:10px 8px; border-radius:11px; background:transparent; color:var(--mute); font-size:15px; font-weight:700; box-shadow:none; }
+.fb-mode button.on { background:var(--grad); color:#fff; box-shadow:0 8px 16px -10px color-mix(in srgb, var(--a0) 80%, transparent); }
+:root[data-theme="dark"] .fb-mode button.on { color:var(--on-pri); }
+.fb-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px; }
+.fb-grid .fbc label { margin-top:10px; }
+.fb-grid .fbc-amt, .fb-grid .fbc-lit { order:1; } .fb-grid .fbc-price { order:2; }
+.fb-grid.m-baht .fbc-amt { order:1; } .fb-grid.m-baht .fbc-price { order:2; } .fb-grid.m-baht .fbc-lit { order:3; grid-column:1 / -1; }
+.fb-grid.m-lit .fbc-lit { order:1; } .fb-grid.m-lit .fbc-price { order:2; } .fb-grid.m-lit .fbc-amt { order:3; grid-column:1 / -1; }
+#fExpense input.calc { background:color-mix(in srgb, var(--pri) 8%, var(--card)); border-style:dashed; color:var(--ink); font-weight:700; }
+.fb-calc { margin-top:10px; }

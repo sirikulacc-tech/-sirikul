@@ -972,9 +972,11 @@ function fuelInner(car) {
   return '<div class="fb-h">⛽ รายละเอียดน้ำมัน</div>' +
     (st.kmpl !== null ? '<div class="fb-stat">รถคันนี้กิน <b>' + f1(st.kmpl) + '</b> กม./ลิตร (เฉลี่ย)' + (st.last !== null ? ' · ครั้งล่าสุด ' + f1(st.last) : '') + '</div>' : '') +
     '<label>ชนิดน้ำมัน</label><select name="fuelType">' + FUEL_TYPES.map(function (t) { return '<option' + (t === def ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
-    '<div class="fb-grid"><div><label>ราคาต่อลิตร (บาท) <span class="req">*</span></label><input name="pricePerL" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="' + (lp ? 'ครั้งก่อน ' + f2(lp) : 'เช่น 38.45') + '"></div>' +
-    '<div><label>จำนวนลิตร</label><input name="liters" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="คำนวณให้"></div></div>' +
-    '<div class="fb-calc mute" id="fbCalc">กรอกจำนวนเงินกับราคาต่อลิตร ระบบจะคำนวณจำนวนลิตรให้ (แก้เองได้ถ้าตู้จ่ายแสดงลิตรต่างออกไป)</div>' +
+    '<label>ใส่ข้อมูลที่เติมเป็น</label><div class="fb-mode" role="group"><button type="button" data-fm="baht">ใส่เป็นบาท</button><button type="button" data-fm="lit">ใส่เป็นลิตร</button></div>' +
+    '<div class="fb-grid" id="fbGrid"><div class="fbc fbc-amt" id="amtCell"></div>' +
+    '<div class="fbc fbc-price"><label>ราคาต่อลิตร (บาท) <span class="req">*</span></label><input name="pricePerL" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="' + (lp ? 'ครั้งก่อน ' + f2(lp) : 'เช่น 38.45') + '"></div>' +
+    '<div class="fbc fbc-lit"><label id="litLbl">จำนวนลิตร</label><input name="liters" type="number" inputmode="decimal" min="0.01" step="0.01"></div></div>' +
+    '<div class="fb-calc mute" id="fbCalc"></div>' +
     '<label>เลขไมล์ตอนเติม (กม.) <span class="mute" style="font-weight:400">ใช้คำนวณ กม./ลิตร</span></label><input name="odo" type="number" inputmode="numeric" min="0" step="1" placeholder="ดูจากหน้าปัดรถ">' +
     (car.lastOdo !== '' ? '<button type="button" class="usebtn" id="fbUseOdo" data-v="' + esc(car.lastOdo) + '">ใช้เลขไมล์ล่าสุด (' + km(car.lastOdo) + ')</button>' : '') +
     '<label class="chk"><input type="checkbox" name="fullTankChk" checked> เติมเต็มถัง <span class="mute">(ติ๊กออกถ้าเติมไม่เต็มถัง)</span></label>' +
@@ -990,7 +992,7 @@ function viewExpense() {
       : '<label>ทะเบียนรถ</label><select name="plate">' + carOptions() + '</select>') +
     '<label>วันที่</label><input name="date" type="date" value="' + today() + '" required>' +
     '<label>ประเภท</label><select name="type">' + S.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select>' +
-    '<label>จำนวนเงิน (บาท)</label><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required>' +
+    '<div id="amtTop"><div id="amtBlock"><label id="amtLbl">จำนวนเงิน (บาท)</label><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div></div>' +
     '<div id="fuelBox" class="fuelbox hide">' + fuelInner(car) + '</div>' +
     '<label>หมายเหตุ</label><input name="note" maxlength="300">' +
     nameField('ผู้บันทึก') + imageField('แนบรูปใบเสร็จ') + '<button type="submit">บันทึก</button></form>';
@@ -999,41 +1001,61 @@ function viewExpense() {
 // ผูกพฤติกรรมของกล่องน้ำมัน: แสดงเมื่อเลือกประเภท "น้ำมัน", คำนวณลิตร/ราคาต่อลิตร, เลือกปั๊มที่เคยเติม
 function bindExpense() {
   var f = $('#fExpense'); if (!f) return;
-  var box = $('#fuelBox'), typeSel = f.elements['type'], driver = 'price';
+  var box = $('#fuelBox'), typeSel = f.elements['type'], mode = sget('localStorage', 'fuelMode') === 'lit' ? 'lit' : 'baht';
   function isFuel() { return typeSel.value === 'น้ำมัน'; }
-  function calc(src) {
-    var A = Number(f.elements['amount'].value), P = f.elements['pricePerL'], L = f.elements['liters'], out = $('#fbCalc');
-    if (src === 'price') driver = 'price'; else if (src === 'liters') driver = 'liters';
-    if (A > 0 && driver === 'price' && Number(P.value) > 0) L.value = (A / Number(P.value)).toFixed(2);
-    else if (A > 0 && driver === 'liters' && Number(L.value) > 0) P.value = (A / Number(L.value)).toFixed(2);
-    if (!out) return;
-    var pv = Number(P.value), lv = Number(L.value);
-    out.innerHTML = A > 0 && pv > 0 && lv > 0 ? '≈ <b>' + f2(lv) + '</b> ลิตร · <b>' + f2(pv) + '</b> บาท/ลิตร' + (pv < 10 || pv > 100 ? ' <span class="cd-bad">ราคาดูผิดปกติ</span>' : '') : 'กรอกจำนวนเงินกับราคาต่อลิตร ระบบจะคำนวณจำนวนลิตรให้ (แก้เองได้ถ้าตู้จ่ายแสดงลิตรต่างออกไป)';
+  // โหมดบาท: กรอกจำนวนเงิน + ราคาต่อลิตร แล้วคำนวณลิตร / โหมดลิตร: กรอกจำนวนลิตร + ราคาต่อลิตร แล้วคำนวณจำนวนเงิน
+  function calc() {
+    if (!isFuel()) return;
+    var A = f.elements['amount'], P = f.elements['pricePerL'], L = f.elements['liters'], pv = Number(P.value), out = $('#fbCalc');
+    if (mode === 'baht') { var a = Number(A.value); L.value = a > 0 && pv > 0 ? (a / pv).toFixed(2) : ''; }
+    else { var l = Number(L.value); A.value = l > 0 && pv > 0 ? (l * pv).toFixed(2) : ''; }
+    var av = Number(A.value), lv = Number(L.value);
+    out.innerHTML = av > 0 && pv > 0 && lv > 0 ? '≈ <b>' + f2(av) + '</b> บาท · <b>' + f2(lv) + '</b> ลิตร · <b>' + f2(pv) + '</b> บาท/ลิตร' + (pv < 10 || pv > 100 ? ' <span class="cd-bad">ราคาดูผิดปกติ</span>' : '') :
+      (mode === 'baht' ? 'กรอกจำนวนเงินกับราคาต่อลิตร ระบบจะคำนวณจำนวนลิตรให้' : 'กรอกจำนวนลิตรกับราคาต่อลิตร ระบบจะคำนวณจำนวนเงินให้');
+  }
+  function applyMode() {
+    var g = $('#fbGrid'), A = f.elements['amount'], L = f.elements['liters'], on = isFuel();
+    if (!g) return;
+    g.classList.toggle('m-baht', mode === 'baht'); g.classList.toggle('m-lit', mode === 'lit');
+    box.querySelectorAll('[data-fm]').forEach(function (b) { b.classList.toggle('on', b.dataset.fm === mode); });
+    A.readOnly = on && mode === 'lit'; L.readOnly = on && mode === 'baht';
+    A.required = on ? mode === 'baht' : true; L.required = on && mode === 'lit';
+    A.placeholder = on && mode === 'lit' ? 'คำนวณให้' : ''; L.placeholder = mode === 'baht' ? 'คำนวณให้' : 'เช่น 24.50';
+    A.classList.toggle('calc', on && mode === 'lit'); L.classList.toggle('calc', mode === 'baht');
+    $('#amtLbl').innerHTML = 'จำนวนเงิน (บาท)' + (on && mode === 'lit' ? ' <span class="mute">· คำนวณให้</span>' : '');
+    $('#litLbl').innerHTML = 'จำนวนลิตร' + (mode === 'baht' ? ' <span class="mute">· คำนวณให้</span>' : '');
+    calc();
   }
   function bindBox() {
     var P = f.elements['pricePerL'], L = f.elements['liters'];
-    P.addEventListener('input', function () { calc('price'); }); L.addEventListener('input', function () { calc('liters'); });
+    P.addEventListener('input', calc); L.addEventListener('input', calc);
+    box.querySelectorAll('[data-fm]').forEach(function (b) {
+      b.addEventListener('click', function () { if (mode === b.dataset.fm) return; mode = b.dataset.fm; sset('localStorage', 'fuelMode', mode); f.elements['amount'].value = ''; f.elements['liters'].value = ''; applyMode(); (mode === 'baht' ? f.elements['amount'] : f.elements['liters']).focus(); });
+    });
     var u = $('#fbUseOdo'); if (u) u.addEventListener('click', function () { f.elements['odo'].value = u.dataset.v; });
     // เลือกปั๊มจากปุ่มลัด แล้วทำเครื่องหมายเฉพาะปุ่มที่เลือก
     var rg = $('#stRecent'); if (rg) rg.addEventListener('click', function (e) { var c = e.target.closest('.qchip'); if (!c) return; rg.querySelectorAll('.qchip').forEach(function (x) { x.classList.toggle('on', x === c); }); });
     f.elements['station'].addEventListener('input', function () { document.querySelectorAll('#stRecent .qchip').forEach(function (x) { x.classList.toggle('on', x.dataset.v === f.elements['station'].value); }); });
-    document.querySelectorAll('#fuelBox .qchips').forEach(function (g) {
-      g.addEventListener('click', function (e) {
-        var c = e.target.closest('.qchip'); if (!c) return; var inp = f.elements[g.dataset.field]; if (!inp) return;
-        inp.value = c.dataset.v; g.querySelectorAll('.qchip').forEach(function (x) { x.classList.toggle('on', x === c); });
-      });
-    });
+  }
+  // ช่องจำนวนเงินเป็นช่องเดียว ย้ายตำแหน่งไปอยู่ในแถบรายละเอียดน้ำมันเมื่อเลือกประเภทน้ำมัน
+  function place() {
+    var blk = $('#amtBlock'), on = isFuel();
+    var dest = on ? $('#amtCell') : $('#amtTop');
+    if (dest && blk.parentNode !== dest) dest.appendChild(blk);
   }
   function sync() {
     var on = isFuel(); box.classList.toggle('hide', !on);
-    f.elements['pricePerL'].required = on;
+    place(); f.elements['pricePerL'].required = on; applyMode();
   }
-  typeSel.addEventListener('change', sync);
-  f.elements['amount'].addEventListener('input', function () { calc(); });
+  typeSel.addEventListener('change', function () {
+    if (!isFuel()) { f.elements['amount'].readOnly = false; }
+    sync();
+  });
+  f.elements['amount'].addEventListener('input', calc);
   var ps = f.querySelector('select[name=plate]');
   if (ps) ps.addEventListener('change', function () {
     var c = S.cars.filter(function (x) { return x.plate === ps.value; })[0]; if (!c) return;
-    S.plate = c.plate; box.innerHTML = fuelInner(c); bindBox(); sync();
+    S.plate = c.plate; $('#amtTop').appendChild($('#amtBlock')); box.innerHTML = fuelInner(c); bindBox(); sync();
   });
   bindBox(); sync();
 }
