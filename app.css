@@ -1040,3 +1040,14 @@ header.carhead .hx .hx-co:active { background:rgba(255,255,255,.22); }
 .cc-fuel b { color:var(--ok); }
 .fuelbox .qchip { background:var(--card); }
 .fuelbox .qchip.on { background:var(--pri); color:var(--on-pri); }
+
+/* ===== ปัดที่หัวทะเบียนเพื่อเปลี่ยนรถ ===== */
+.cdots { display:flex; align-items:center; justify-content:center; gap:7px; margin:2px 0 10px; color:var(--mute); font-size:12px; flex-wrap:wrap; }
+.cdots i { width:7px; height:7px; border-radius:50%; background:var(--line); transition:width .2s, background .2s; }
+.cdots i.on { width:20px; border-radius:99px; background:var(--pri); }
+.cdots span { flex-basis:100%; text-align:center; opacity:.8; }
+#hLeft { touch-action:pan-y; }
+@keyframes fxNext { from { transform:translateX(34px); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes fxPrev { from { transform:translateX(-34px); opacity:0; } to { transform:none; opacity:1; } }
+.fx-next { animation:fxNext .28s cubic-bezier(.2,.8,.2,1) both; } .fx-prev { animation:fxPrev .28s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .fx-next, .fx-prev { animation:none; } }

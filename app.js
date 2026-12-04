@@ -515,7 +515,7 @@ function viewCar() {
   if (S.sub) return subPage(car, t);
   var parts = String(car.model || '').trim().split(/\s+/), brand = parts.shift() || 'รถ', rest = parts.join(' ');
   var svc = serviceBlock(car);
-  var h = '<div class="carsum ' + (t ? 'busy' : 'free') + '">' +
+  var h = swipeDots(car) + '<div class="carsum ' + (t ? 'busy' : 'free') + '">' +
     '<div class="cs-top"><div class="cs-ic">' + vIcon(car.vtype) + '</div><div class="cs-name"><b>' + esc(brand) + '</b>' + (rest ? '<span>' + esc(rest) + '</span>' : '') + '</div>' +
     (t ? '<span class="cs-st busy">ถูกเบิกโดย ' + esc(t.name) + '</span>' : bookable(car) ? '<span class="cs-st free">ว่าง พร้อมใช้งาน</span>' : '<span class="cs-st">' + modeShort(car) + '</span>') + '</div>' +
     '<div class="cs-odo"><span>🛣️ ไมล์ล่าสุด</span>' + odoDigits(car.lastOdo) + '<em>กม.</em></div>' +
@@ -567,6 +567,35 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.
     if (!on) return; on = false;
     var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
     if (dx > 70 && Math.abs(dy) < 50 && Date.now() - st < 700) closeSheet();
+  }, { passive: true });
+})();
+/* ---------- ปัดซ้าย/ขวาที่หัวทะเบียนเพื่อเปลี่ยนรถ ---------- */
+// รถที่ปัดสลับได้: รถที่เบิกได้ทุกคัน + คันที่เปิดอยู่ (รถกรรมการ/ไม่ต้องเบิก ไม่โผล่ให้ปัดไปหา)
+function swipeCars() { var cur = curCar(); return S.cars.filter(function (c) { return bookable(c) || (cur && c.id === cur.id); }); }
+function swipeDots(car) {
+  var list = swipeCars(); if (list.length < 2) return '';
+  return '<div class="cdots" aria-hidden="true">' + list.map(function (c) { return '<i class="' + (c.id === car.id ? 'on' : '') + '"></i>'; }).join('') + '<span>ปัดที่ป้ายทะเบียนเพื่อเปลี่ยนรถ</span></div>';
+}
+function switchCar(dir) {
+  var list = swipeCars(); if (list.length < 2) return;
+  var cur = curCar(), i = list.findIndex(function (c) { return c.id === cur.id; });
+  var nx = list[(i + dir + list.length) % list.length];
+  S.plate = nx.plate; if (S.locked) S.locked = nx.id;
+  try { var u = new URL(location.href); if (u.searchParams.has('car') || u.searchParams.has('plate') || S.locked) { u.searchParams.set('car', nx.id); u.searchParams.delete('plate'); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) {}
+  S.swipeFx = dir > 0 ? 'fx-next' : 'fx-prev';
+  render(); window.scrollTo(0, 0);
+  ['#hLeft', '#app'].forEach(function (sel) { var el = document.querySelector(sel); if (!el) return; el.classList.remove('fx-next', 'fx-prev'); void el.offsetWidth; el.classList.add(S.swipeFx); setTimeout(function () { el.classList.remove('fx-next', 'fx-prev'); }, 400); });
+}
+(function () {
+  var sx = 0, sy = 0, st = 0, on = false;
+  document.addEventListener('touchstart', function (e) {
+    on = !ADMIN_MODE && S.tab === 'car' && !S.sub && e.touches.length === 1 && !!e.target.closest('#hLeft') && S.cars.length > 1;
+    if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (!on) return; on = false;
+    var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 55 && Math.abs(dy) < 45 && Date.now() - st < 700) switchCar(dx < 0 ? 1 : -1); // ปัดซ้าย = คันถัดไป ปัดขวา = คันก่อนหน้า
   }, { passive: true });
 })();
 var MENU_IC = { trip:'car', history:'clock', info:'info', maint:'wrench' };
