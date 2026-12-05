@@ -467,15 +467,37 @@ function plateColorFor(vtype) {
   return { 'รถเก๋ง': 'black', 'รถอเนกประสงค์ (SUV/MPV)': 'black', 'รถจักรยานยนต์': 'black', 'อื่นๆ': 'black', 'รถกระบะ': 'green', 'รถบรรทุก': 'green', 'รถตู้': 'blue' }[vtype] || '';
 }
 // ชื่อประเภทรถแบบสั้นสำหรับแถบด้านบน (พื้นที่จำกัด)
-function vShort(t) { return { 'รถอเนกประสงค์ (SUV/MPV)': 'SUV/MPV', 'รถจักรยานยนต์': 'จักรยานยนต์' }[t] || String(t).replace(/\s*\(.*\)\s*$/, ''); }
+function vShort(t) { if (vKind(t) === 'moto') return 'จักรยานยนต์'; return { 'รถอเนกประสงค์ (SUV/MPV)': 'SUV/MPV', 'รถจักรยานยนต์': 'จักรยานยนต์' }[t] || String(t).replace(/\s*\(.*\)\s*$/, ''); }
 // การเบิกใช้ของรถแต่ละคัน: pool = รถส่วนกลาง เบิกได้ · exec = รถกรรมการ (ไม่เปิดให้เบิก) · free = ไม่ต้องเบิก (เช่น จักรยานยนต์)
 // ยังไม่ตั้งค่า = ตามประเภทรถ (จักรยานยนต์ = ไม่ต้องเบิก ที่เหลือ = เบิกได้) รถที่ไม่เปิดให้เบิกยังเก็บข้อมูลภาษี/ประกัน/ประวัติไว้ตามเดิม
 var MODE_LABEL = { pool: 'รถส่วนกลาง (เบิกได้)', exec: 'รถกรรมการ (ไม่เปิดให้เบิก)', free: 'ไม่ต้องเบิก (เช่น จักรยานยนต์)' };
-function carMode(c) { return c.useMode || (c.vtype === 'รถจักรยานยนต์' ? 'free' : 'pool'); }
+function carMode(c) { return c.useMode || (vKind(c.vtype) === 'moto' ? 'free' : 'pool'); }
 function bookable(c) { return carMode(c) === 'pool'; }
 function poolCars() { return S.cars.filter(bookable); }
 function modeShort(c) { return carMode(c) === 'exec' ? 'รถกรรมการ' : 'ไม่ต้องเบิก'; }
-function vIcon(t) { var v = VTYPES.filter(function (x) { return x[0] === t; })[0]; return v ? v[1] : '🚗'; }
+// จัดประเภทรถเป็นกลุ่มจากข้อความ (รองรับชื่อที่พิมพ์เองหรืออ่านจากสำเนาทะเบียน เช่น "จักรยานยนต์" "รถยนต์นั่ง")
+function vKind(t) {
+  t = String(t || '');
+  if (/จักรยานยนต์|มอเตอร์ไซค์|มอไซ|motor/i.test(t)) return 'moto';
+  if (/กระบะ|pickup/i.test(t)) return 'pickup';
+  if (/ตู้|van/i.test(t)) return 'van';
+  if (/บรรทุก|truck/i.test(t)) return 'truck';
+  if (/suv|mpv|อเนกประสงค์/i.test(t)) return 'suv';
+  return 'sedan';
+}
+var VSVG = {
+  sedan: '<path d="M3 29v-6c0-2 1.4-3.2 3.6-3.7l8-1.9 6-6.6c.8-.8 1.7-1.2 2.8-1.2h15.2c1.2 0 2.2.4 3 1.3l5.6 6.5 6.3 1.4c2.2.5 3.5 1.8 3.5 4V29z"/><path class="w" d="M23.5 11.5h15.6c.5 0 .9.2 1.2.6l4.8 5.4H19.8l3-5.2c.2-.5.4-.8.7-.8z"/>',
+  suv: '<path d="M3 29V20c0-2 1.2-3.2 3.4-3.7l6.6-1.7 3.6-5c.8-1 1.8-1.5 3-1.5h28.8c1.4 0 2.5.6 3.2 1.8l2.4 4.4c.6.5 1 1.3 1 2.3V29z"/><path class="w" d="M20.5 10.5h8v5.5H15zM31 10.5h12.5l3 5.5H31z"/>',
+  van: '<path d="M3 29V13c0-2.2 1.6-3.8 3.8-3.8h40.5c1.6 0 2.8.6 3.8 1.8l7.2 7.6c.8.8 1.2 1.8 1.2 3V29z"/><path class="w" d="M8 12.5h9v6H8zM19.5 12.5h9v6h-9zM31 12.5h10l6.2 6H31z"/>',
+  pickup: '<path d="M3 29v-6.5c0-1.8 1.2-3 3.2-3.5l7.3-1.8 5.2-6.5c.7-.9 1.6-1.2 2.6-1.2h13.4l4.6 9H61V29z"/><path class="w" d="M21.2 11.5h8.8v5.8H16.6zM32.5 11.5h4l3 5.8h-7z"/><path class="w" d="M42 19.5h18v2H42z"/>',
+  truck: '<path d="M3 29V20.5c0-1 .3-1.8.8-2.6l5-7.4C9.5 9.6 10.4 9 11.5 9H24v20z"/><path class="w" d="M8 12h12v6.5H5.6z"/><path d="M26.5 6h34c.8 0 1.5.7 1.5 1.5V29H26.5z"/>',
+  moto: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="27.5" r="7" stroke-width="3.2"/><circle cx="51" cy="27.5" r="7" stroke-width="3.2"/><path d="M47.5 10.5l3.5 17" stroke-width="3"/><path d="M13 27.5l14-3.5" stroke-width="2.6"/><path d="M42 8.5h7.5" stroke-width="3"/></g><path d="M15.5 19c.8-3 3.2-5 6.5-5h8.5l5.2-2.3c1.8-.8 3.8-.3 4.6 1.4l1.1 3.4c.4 1.2-.5 2.4-1.8 2.4H29l-3.2 5H17.6c-1.4 0-2.5-1.4-2.1-2.9z"/><rect x="27" y="20.5" width="13" height="8.5" rx="2.5"/><path d="M22 28.5h-8.5a1.6 1.6 0 010-3.2H22z"/><circle cx="48.6" cy="14.4" r="2.6" class="w"/>'
+};
+function vIcon(t) {
+  var k = vKind(t), moto = k === 'moto';
+  return '<svg class="vi vi-' + k + '" viewBox="0 0 64 36" role="img" aria-label="' + esc(t || 'รถ') + '" fill="currentColor">' + VSVG[k] +
+    (moto ? '' : '<circle cx="16" cy="29" r="5.6" class="tr"/><circle cx="16" cy="29" r="2.3" class="rm"/><circle cx="48" cy="29" r="5.6" class="tr"/><circle cx="48" cy="29" r="2.3" class="rm"/>') + '</svg>';
+}
 function plateHtml(c, cls) {
   var pc = ['green', 'blue', 'red'].indexOf(c.plateColor) >= 0 ? ' pc-' + c.plateColor : '';
   return '<div class="plate' + (cls ? ' ' + cls : '') + pc + '"><div class="no">' + esc(c.plate) + '</div><div class="pv">' + esc(c.province || '') + '</div></div>';
