@@ -2262,6 +2262,52 @@ async function exportReport(btn) {
   btn.disabled = false; btn.textContent = txt;
 }
 
+// ปรับข้อมูลในเครื่องทันทีหลังบันทึกสำเร็จ (ไม่ต้องรอโหลดข้อมูลทั้งหมดใหม่) คืน true ถ้าปรับได้
+function thaiNow() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 19).replace('T', ' '); }
+function applyLocal(action, p, res) {
+  try {
+    var id = (res && res.id) || ('tmp' + Date.now()), car = S.cars.filter(function (c) { return c.plate === p.plate; })[0];
+    if (action === 'checkout') {
+      var row = { id: id, ts: thaiNow(), plate: p.plate, name: String(p.name).trim(), odoStart: Number(p.odoStart), odoEnd: '', purpose: p.purpose, dest: p.dest || '', images: '', returnTs: '', returnImages: '', status: 'open', returnName: '' };
+      S.allUsage.push(row); S.open.push(row); S.usage.unshift(row); S.usage = S.usage.slice(0, 10);
+      if (car) car.lastOdo = row.odoStart;
+      return true;
+    }
+    if (action === 'returnCar') {
+      var t = S.allUsage.filter(function (u) { return u.id === p.id; })[0]; if (!t) return false;
+      t.odoEnd = Number(p.odoEnd); t.returnTs = thaiNow(); t.status = 'closed'; t.returnName = p.name;
+      S.open = S.open.filter(function (u) { return u.id !== p.id; });
+      var c2 = S.cars.filter(function (c) { return c.plate === t.plate; })[0]; if (c2) c2.lastOdo = t.odoEnd;
+      return true;
+    }
+    if (action === 'addExpense') {
+      var amt = Number(p.amount), pr = Number(p.pricePerL) || 0, lt = Number(p.liters) || 0;
+      if (p.type === 'น้ำมัน') { if (pr > 0 && !lt) lt = amt / pr; if (!pr && lt > 0) pr = amt / lt; }
+      var ex = { id: id, date: p.date, plate: p.plate, type: p.type, amount: amt, note: p.note || '', images: '', name: p.name,
+        fuelType: p.fuelType || '', pricePerL: pr ? Math.round(pr * 100) / 100 : '', liters: lt ? Math.round(lt * 100) / 100 : '', odo: p.odo === '' || p.odo == null ? '' : Number(p.odo), fullTank: p.type === 'น้ำมัน' ? (p.fullTank === 'N' ? 'N' : 'Y') : '' };
+      S.allExp = (S.allExp || []).concat([ex]); S.expenses.unshift(ex); S.expenses = S.expenses.slice(0, 10);
+      return true;
+    }
+    if (action === 'addMaintenance') {
+      S.maint = S.maint.concat([{ id: id, date: p.date, plate: p.plate, odo: p.odo === '' || p.odo == null ? '' : Number(p.odo), type: p.type, detail: p.detail, shop: p.shop || '', cost: p.cost === '' || p.cost == null ? '' : Number(p.cost), nextDate: p.nextDate || '', nextOdo: p.nextOdo === '' || p.nextOdo == null ? '' : Number(p.nextOdo), images: '', name: p.name }]);
+      S.alerts = buildAlerts(S.cars, S.maint);
+      return true;
+    }
+    if (action === 'addReservation') {
+      S.resv = (S.resv || []).concat([{ id: id, plate: p.plate, name: String(p.name).trim(), start: p.date + ' ' + p.startTime, end: p.date + ' ' + p.endTime, purpose: p.purpose || '', dest: p.dest || '', status: 'active' }]);
+      return true;
+    }
+  } catch (e) { /* ปรับในเครื่องไม่ได้ ใช้การโหลดใหม่แทน */ }
+  return false;
+}
+// โหลดข้อมูลจริงเบื้องหลัง แล้ววาดใหม่เฉพาะตอนที่ผู้ใช้ไม่ได้กำลังพิมพ์อยู่
+function refreshBg() {
+  load().then(function () {
+    var a = document.activeElement;
+    if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest && a.closest('#app')) return;
+    render();
+  }).catch(function () {});
+}
 function hook(sel, action, build, okMsg, after, check) {
   var f = $(sel); if (!f) return;
   f.addEventListener('submit', async function (ev) {
@@ -2273,12 +2319,14 @@ function hook(sel, action, build, okMsg, after, check) {
     if (warn && !(await askConfirm(warn, 'ถูกต้อง บันทึกต่อ'))) return;
     S.busy = true; btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
     try {
-      await call(action, build(d));
+      var pl = build(d), res = await call(action, pl), fast = applyLocal(action, pl, res);
       if (d.name) { S.name = d.name.trim(); sset('localStorage', 'driverName', S.name); }
       if (d.name && d.phone && d.licenseExp) saveProfile(S.name, d.phone.trim(), d.licenseExp);
       if (action === 'checkout') { S.forceExtra = false; S.drvLic = {}; }
       toast(okMsg || 'บันทึกเรียบร้อย', 'ok');
-      after(); await load(); render(); window.scrollTo(0, 0);
+      after();
+      if (fast) { render(); window.scrollTo(0, 0); refreshBg(); } // แสดงผลทันที แล้วค่อยโหลดข้อมูลจริงเบื้องหลัง ไม่ให้ผู้ใช้รอ
+      else { await load(); render(); window.scrollTo(0, 0); }
     } catch (e) {
       if (action === 'checkout' && /เบอร์โทร|ใบขับขี่/.test(e.message)) { S.forceExtra = true; showDriverExtra('new'); put($('#drvNote'), ''); }
       if (/PIN/.test(e.message)) { S.pin = ''; sset('sessionStorage', 'adminPin', ''); }

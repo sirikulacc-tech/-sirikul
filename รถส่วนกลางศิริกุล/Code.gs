@@ -497,7 +497,7 @@ function renamePlate_(from, to) {
     const vals = rng.getValues();
     let changed = false;
     vals.forEach(function (r) { if (String(r[0]) === from) { r[0] = to; changed = true; } });
-    if (changed) { rng.setValues(vals); touch_(); }
+    if (changed) { rng.setValues(vals); dropCache_(); touch_(); }
   });
 }
 
@@ -831,6 +831,7 @@ function clearSampleData() {
       const sh = sheet_(k), cols = SCHEMA[k].cols.length;
       t[k].map(function (r) { return r._row; }).sort(function (a, b) { return b - a; }).forEach(function (row) {
         try { sh.deleteRow(row); } catch (e) { sh.getRange(row, 1, 1, cols).clearContent(); }
+        dropCache_();
       });
     });
     Logger.log('ลบข้อมูลตัวอย่างแล้ว: ' + sampleSummary_(t));
@@ -842,13 +843,20 @@ function clearSampleData() {
 function dataVer_() { return PropertiesService.getScriptProperties().getProperty('DATA_VER') || '0'; }
 function touch_() { PropertiesService.getScriptProperties().setProperty('DATA_VER', String(Date.now())); }
 
+// เร่งความเร็ว: จำ Spreadsheet / แท็บ / ข้อมูลที่อ่านแล้ว ไว้ตลอดคำขอเดียว (ตัวแปรโกลบอลของ Apps Script อยู่แค่ในหนึ่งคำขอ)
+// การเขียนทุกครั้งและการได้ล็อกจะล้างข้อมูลที่จำไว้ เพื่อไม่ให้อ่านค่าเก่า
+let _ss = null, _shCache = {}, _rowCache = {};
+function dropCache_() { _rowCache = {}; }
 function ss_() {
+  if (_ss) return _ss;
   const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
   if (!id) throw new Error('ยังไม่ได้รัน setup()');
-  return SpreadsheetApp.openById(id);
+  _ss = SpreadsheetApp.openById(id);
+  return _ss;
 }
 
 function sheet_(key) {
+  if (_shCache[key]) return _shCache[key];
   const sc = SCHEMA[key], n = sc.cols.length;
   let sh = ss_().getSheetByName(sc.title);
   if (!sh) { // แท็บใหม่ที่เพิ่มภายหลัง (เช่น การจองรถ) สร้างให้เองครั้งแรกที่ใช้ ไม่ต้องรัน setup ซ้ำ
@@ -858,14 +866,16 @@ function sheet_(key) {
     sc.cols.forEach(function (c, i) { if (sc.textCols.indexOf(c[0]) >= 0) sh.getRange(2, i + 1, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@'); });
   }
   if (sh.getMaxColumns() < n) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns()); // Sheet ใหม่มีแค่ 26 คอลัมน์
+  _shCache[key] = sh;
   return sh;
 }
 
 function readRows_(key) {
+  if (_rowCache[key]) return _rowCache[key].map(function (r) { return Object.assign({}, r); });
   const sc = SCHEMA[key];
   const sh = sheet_(key);
   const last = sh.getLastRow();
-  if (last < 2) return [];
+  if (last < 2) { _rowCache[key] = []; return []; }
   const vals = sh.getRange(2, 1, last - 1, sc.cols.length).getValues();
   const out = [];
   vals.forEach(function (r, n) {
@@ -877,7 +887,8 @@ function readRows_(key) {
     });
     out.push(o);
   });
-  return out;
+  _rowCache[key] = out;
+  return out.map(function (r) { return Object.assign({}, r); });
 }
 
 function toArray_(key, obj) {
@@ -903,12 +914,14 @@ function appendRow_(key, obj) {
   ensureHeader_(key, sh);
   const row = sh.getLastRow() + 1;
   sh.getRange(row, 1, 1, SCHEMA[key].cols.length).setValues([toArray_(key, obj)]);
+  dropCache_();
   touch_();
 }
 
 function writeRow_(sh, rowNo, key, obj) {
   ensureHeader_(key, sh);
   sh.getRange(rowNo, 1, 1, SCHEMA[key].cols.length).setValues([toArray_(key, obj)]);
+  dropCache_();
   touch_();
 }
 
@@ -921,6 +934,7 @@ function findCar_(plate) {
 function lock_(fn) {
   const l = LockService.getScriptLock();
   l.waitLock(20000);
+  dropCache_(); // รอล็อกมานาน คำขออื่นอาจเพิ่งเขียนไป ต้องอ่านใหม่
   try { return fn(); } finally { l.releaseLock(); }
 }
 
