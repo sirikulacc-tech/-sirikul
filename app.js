@@ -306,6 +306,28 @@ function overdue(ts) { var h = hoursSince(ts); return h >= 24 ? 'ค้าง ' 
 var MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 function monthTh(m) { return MONTHS[Number(m.slice(5, 7)) - 1] + ' ' + (Number(m.slice(0, 4)) + 543); }
 function km(n) { return Number(n || 0).toLocaleString('th-TH'); }
+// ระยะเวลาเป็นข้อความ เช่น "1 วัน 2 ชม. 5 นาที" (ไม่ถึงนาทีแสดง "ไม่ถึง 1 นาที")
+function ymdLocal(ms) { var d = new Date(ms); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function fmtDur(min) {
+  min = Math.max(0, Math.round(min));
+  var d = Math.floor(min / 1440), h = Math.floor(min % 1440 / 60), m = min % 60, o = [];
+  if (d) o.push(d + ' วัน'); if (h) o.push(h + ' ชม.'); if (m || !o.length) o.push(m ? m + ' นาที' : 'ไม่ถึง 1 นาที');
+  return o.join(' ');
+}
+// สรุปเที่ยวที่เพิ่งคืนรถ: ระยะทาง ระยะเวลา เวลาเบิก-คืน
+function showTripSummary() {
+  var r = S.retSum; S.retSum = null; if (!r) return;
+  var t0 = new Date(String(r.ts).replace(' ', 'T') + '+07:00').getTime(), mins = isNaN(t0) ? null : (r.endMs - t0) / 60000;
+  var dist = r.odoEnd - r.odoStart, hh = function (ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+  var row = function (k, v) { return '<div class="kv"><span>' + k + '</span><span>' + v + '</span></div>'; };
+  $('#modal').style.display = 'block'; $('#modalClose').style.display = ''; $('#modalClose').textContent = 'เสร็จสิ้น';
+  $('#modalBody').innerHTML = '<div class="tsum"><div class="ts-ok">✅ คืนรถเรียบร้อย</div><h2>สรุปเที่ยวนี้</h2>' +
+    '<div class="ts-big"><div><b>' + km(dist) + '</b><span>กิโลเมตร</span></div><div><b>' + (mins === null ? '-' : fmtDur(mins)) + '</b><span>ระยะเวลาที่ใช้รถ</span></div></div>' +
+    row('รถ', esc(r.plate)) + row('ผู้ใช้', esc(r.name)) +
+    row('เบิกรถ', thTime(r.ts)) + row('คืนรถ', thDate(ymdLocal(r.endMs)) + ' ' + hh(r.endMs)) +
+    row('เลขไมล์', km(r.odoStart) + ' → ' + km(r.odoEnd) + ' กม.') +
+    (r.purpose || r.dest ? row('ไปที่', esc([r.purpose, r.dest].filter(Boolean).join(' · '))) : '') + '</div>';
+}
 function askConfirm(msg, okText, withReason) {
   return new Promise(function (resolve) {
     $('#modal').style.display = 'block'; $('#modalClose').style.display = 'none';
@@ -1926,7 +1948,11 @@ function bindForms() {
     }
     return w.join('\n\n');
   });
-  hook('#fReturn', 'returnCar', function (d) { var t = openTripOf(S.plate); return { name: S.name || (t && t.name) || 'ไม่ระบุ', id: d.id, odoEnd: d.odoEnd, images: pendingImages }; }, 'คืนรถเรียบร้อย', after('home'), function (d) {
+  hook('#fReturn', 'returnCar', function (d) {
+    var t = openTripOf(S.plate);
+    S.retSum = t ? { plate: t.plate, name: t.name, ts: t.ts, odoStart: Number(t.odoStart), odoEnd: Number(d.odoEnd), purpose: t.purpose, dest: t.dest, endMs: Date.now() } : null;
+    return { name: S.name || (t && t.name) || 'ไม่ระบุ', id: d.id, odoEnd: d.odoEnd, images: pendingImages };
+  }, 'คืนรถเรียบร้อย', function () { after('home')(); showTripSummary(); }, function (d) {
     var t = openTripOf(S.plate); if (!t) return '';
     var dist = Number(d.odoEnd) - Number(t.odoStart);
     return dist > TRIP_MAX ? 'ระยะทางเที่ยวนี้ ' + km(dist) + ' กม. มากผิดปกติ กรุณาตรวจสอบเลขไมล์อีกครั้ง' : '';
@@ -2390,7 +2416,7 @@ try { S.profiles = JSON.parse(sget('localStorage', 'driverProfiles') || '{}') ||
 S.pin = sget('sessionStorage', 'adminPin');
 paintIcons();
 setTheme(document.documentElement.getAttribute('data-theme'), false);
-$('#modalClose').addEventListener('click', function () { $('#modal').style.display = 'none'; });
+$('#modalClose').addEventListener('click', function () { $('#modal').style.display = 'none'; $('#modalClose').textContent = 'ปิด'; });
 document.querySelectorAll('nav button').forEach(function (b) {
   b.addEventListener('click', function () { S.tab = b.dataset.t; S.sub = ''; S.lastSheet = ''; render(); window.scrollTo(0, 0); });
 });
