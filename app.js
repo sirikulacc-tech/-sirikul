@@ -47,9 +47,10 @@ function saveProfile(n, phone, lic) {
 function licNote(d) {
   var n = daysLeft(d);
   if (n === null) return '';
-  if (n < 0) return '<span class="cd-bad">ใบขับขี่หมดอายุแล้ว ' + (-n) + ' วัน</span>';
-  if (n <= 30) return '<span class="cd-warn">ใบขับขี่จะหมดอายุในอีก ' + n + ' วัน อย่าลืมต่ออายุ</span>';
-  return '<span class="cd-ok">ใบขับขี่ใช้ได้อีก ' + n + ' วัน</span>';
+  if (n < 0) return '<span class="cd-bad">ใบขับขี่หมดอายุแล้ว ' + ymdSpan(d) + '</span>';
+  if (n === 0) return '<span class="cd-warn">ใบขับขี่หมดอายุวันนี้ อย่าลืมต่ออายุ</span>';
+  if (n <= 30) return '<span class="cd-warn">ใบขับขี่จะหมดอายุในอีก ' + ymdSpan(d) + ' อย่าลืมต่ออายุ</span>';
+  return '<span class="cd-ok">ใบขับขี่ใช้ได้อีก ' + ymdSpan(d) + '</span>';
 }
 // ช่องเบอร์โทร/ใบขับขี่ ซ่อนไว้ จะเด้งขึ้นเมื่อพิมพ์ชื่อที่ยังไม่มีในระบบ หรือกด "แก้ไขวันหมดอายุ"
 function driverFields() {
@@ -76,7 +77,7 @@ function licCardHtml(d) {
   var n = daysLeft(d); if (n === null || n > 30) return '';
   var bad = n < 0;
   return '<div class="liccard ' + (bad ? 'bad' : 'warn') + '"><div class="lc-t">🪪 ' + (bad ? 'ใบขับขี่หมดอายุแล้ว' : 'ใบขับขี่ใกล้หมดอายุ') + '</div>' +
-    '<div class="lc-n">' + (bad ? 'เกิน ' + (-n) + ' วัน' : n === 0 ? 'หมดวันนี้' : 'อีก ' + n + ' วัน') + '</div>' +
+    '<div class="lc-n">' + (bad ? 'เกิน ' + ymdSpan(d) : n === 0 ? 'หมดวันนี้' : 'อีก ' + ymdSpan(d)) + '</div>' +
     '<div>หมดอายุ ' + thDateLong(d) + '</div><div class="lc-b">' + (bad ? 'ไม่ควรขับรถจนกว่าจะต่ออายุ' : 'อย่าลืมไปต่อใบขับขี่') + '</div>' +
     '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button></div>';
 }
@@ -450,6 +451,19 @@ function daysLeft(d) {
   if (!d) return null;
   var a = d.split('-'), t = today().split('-');
   return Math.round((Date.UTC(+a[0], a[1] - 1, +a[2]) - Date.UTC(+t[0], t[1] - 1, +t[2])) / 86400000);
+}
+// ช่วงเวลาระหว่างวันนี้กับวันที่ d เป็น "X ปี Y เดือน Z วัน" (นับตามปฏิทิน ตัดหน่วยที่เป็นศูนย์ออก) ใช้ทั้งกรณีเหลือและกรณีเกินกำหนด
+function ymdSpan(d) {
+  if (!d) return '';
+  var a = d.split('-').map(Number), t = today().split('-').map(Number);
+  var from = a, to = t;
+  if (Date.UTC(a[0], a[1] - 1, a[2]) < Date.UTC(t[0], t[1] - 1, t[2])) { from = a; to = t; } else { from = t; to = a; }
+  var y = to[0] - from[0], m = to[1] - from[1], dd = to[2] - from[2];
+  if (dd < 0) { m--; dd += new Date(Date.UTC(to[0], to[1] - 1, 0)).getUTCDate(); }
+  if (m < 0) { y--; m += 12; }
+  var out = [];
+  if (y) out.push(y + ' ปี'); if (m) out.push(m + ' เดือน'); if (dd || !out.length) out.push(dd + ' วัน');
+  return out.join(' ');
 }
 function cdText(n) { return n === null ? 'ยังไม่ระบุ' : n < 0 ? 'เกินกำหนด ' + (-n) + ' วัน' : n === 0 ? 'หมดอายุวันนี้' : 'เหลือ ' + n + ' วัน'; }
 function cdClass(n) { return n === null ? 'cd-na' : n < 0 ? 'cd-bad' : n <= 30 ? 'cd-warn' : 'cd-ok'; }
@@ -1706,7 +1720,7 @@ function drvCards(list) {
         var n = licDays(d);
         if (st === 'off') return '<span class="dl">สถานะใบขับขี่</span><b>ไม่ได้ใช้งาน</b>';
         if (n === null) return '<span class="dl">ใบขับขี่</span><b>ยังไม่ระบุวันหมดอายุ</b>';
-        return '<span class="dl">ใบขับขี่</span><b>' + (n < 0 ? 'หมดอายุแล้ว ' + (-n) + ' วัน' : n === 0 ? 'หมดอายุวันนี้' : 'เหลือ ' + n + ' วัน') + '</b>';
+        return '<span class="dl">ใบขับขี่</span><b>' + (n < 0 ? 'หมดอายุแล้ว ' + ymdSpan(d.licenseExp) : n === 0 ? 'หมดอายุวันนี้' : 'เหลือ ' + ymdSpan(d.licenseExp)) + '</b>';
       })() + '</div>' +
       '<div class="cc-act"><button class="small" data-act="editdrv" data-n="' + esc(d.name) + '">' + ic('edit', 15) + 'แก้ไขข้อมูล</button>' +
       (d.active === 'N' ? '<button class="small ghost" data-act="drvactive" data-v="Y" data-n="' + esc(d.name) + '">เปิดใช้งาน</button>' : '<button class="small line" data-act="drvactive" data-v="N" data-n="' + esc(d.name) + '">' + ic('power', 15) + 'ปิดใช้งาน</button>') + '</div></div>';
@@ -1849,7 +1863,7 @@ function bindForms() {
     var w = [], car = curCar(), last = car.lastOdo, v = Number(d.odoStart);
     var lic = $('#drvExtra').dataset.mode ? d.licenseExp : (S.drvLic[String(d.name).trim()] || '');
     var ln = daysLeft(lic);
-    if (ln !== null && ln < 0) w.push('ใบขับขี่หมดอายุแล้ว ' + (-ln) + ' วัน (' + thDate(lic) + ') ไม่ควรขับรถจนกว่าจะต่ออายุ');
+    if (ln !== null && ln < 0) w.push('ใบขับขี่หมดอายุแล้ว ' + ymdSpan(lic) + ' (' + thDate(lic) + ') ไม่ควรขับรถจนกว่าจะต่ออายุ');
     if (last !== '' && last != null) {
       if (v < Number(last)) w.push('เลขไมล์ที่กรอก (' + km(v) + ') น้อยกว่าไมล์ล่าสุดของรถ (' + km(last) + ') กรุณาตรวจสอบหน้าปัดอีกครั้ง');
       else if (v - Number(last) > ODO_GAP) w.push('เลขไมล์ห่างจากครั้งล่าสุด (' + km(last) + ') ถึง ' + km(v - Number(last)) + ' กม. อาจกรอกผิด หรือมีการใช้รถที่ไม่ได้บันทึก');
