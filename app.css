@@ -1122,3 +1122,15 @@ svg.vi .tr { fill:#26302b; } svg.vi .rm { fill:#cfd8d3; }
 .cs-ic { width:62px; } .cc-name .vic { width:52px; } .mcell .vic { width:44px; }
 .hchip.type svg.vi { width:1.7em; color:currentColor; }
 .hchip.type svg.vi .w { fill:rgba(255,255,255,.75); } .hchip.type svg.vi .tr { fill:#1a1f1c; }
+
+/* ===== จองรถ ===== */
+.xrow2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.xrow2 > div { min-width:0; }
+.rv { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+.rv:first-of-type { border-top:0; }
+.rv-d { flex:none; min-width:84px; padding:6px 10px; border-radius:12px; background:var(--pri-soft); color:var(--pri); text-align:center; line-height:1.25; }
+.rv-d b { display:block; font-size:14px; } .rv-d span { font-size:12.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+.rv.today .rv-d { background:var(--grad); color:#fff; }
+:root[data-theme="dark"] .rv.today .rv-d { color:var(--on-pri); }
+.rv-i { flex:1; min-width:0; } .rv-i b { display:block; } .rv-i span { display:block; font-size:13px; color:var(--mute); overflow:hidden; text-overflow:ellipsis; }
+.rv .small { flex:none; width:auto; margin:0; }

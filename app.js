@@ -170,6 +170,7 @@ function readDataUrl(file) {
 /* ---------- ไอคอน + ธีม ---------- */
 var ICON = {
   car:'<path d="M5 16l1.6-5.1A2 2 0 0 1 8.5 9.5h7a2 2 0 0 1 1.9 1.4L19 16"/><path d="M3 16h18v3a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><circle cx="7.5" cy="13.2" r=".7"/><circle cx="16.5" cy="13.2" r=".7"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".7"/>',
   wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
@@ -558,6 +559,7 @@ function viewCar() {
     svc + '</div>';
   h += '<div class="mlist">' +
     (!t && !bookable(car) ? '' : mRow('trip', t ? '🔑' : '🚗', t ? 'คืนรถ' : 'เบิกรถ', t ? 'เบิกโดย ' + esc(t.name) + ' · ' + thTime(t.ts) : 'บันทึกการใช้รถก่อนออกเดินทาง', true)) +
+    (bookable(car) ? mRow('resv', '📅', 'จองรถ', resvSub(car)) : '') +
     mRow('info', '📋', 'ข้อมูลรถ', 'รายละเอียดรถ ภาษี พ.ร.บ. ประกัน สำเนาทะเบียน') +
     mRow('history', '🕘', 'ประวัติการใช้งาน', 'ใครใช้ เมื่อไหร่ ไปไหน') +
     mRow('maint', '🔧', 'ประวัติซ่อมบำรุง', 'งานซ่อมและเช็คระยะ') + '</div>';
@@ -574,8 +576,8 @@ function mRow(k, emo, title, sub, primary) {
 
 /* ---------- หน้าย่อยของรถ (แถบด้านบนอยู่ที่เดิม ปัดขวาเพื่อย้อนกลับ) ---------- */
 function subPage(car, t) {
-  var title = { trip: t ? 'คืนรถ' : 'เบิกรถ', newdriver: 'เพิ่มชื่อคนขับ', history: 'ประวัติการใช้งาน', info: 'ข้อมูลรถ', maint: 'ประวัติซ่อมบำรุง' }[S.sub] || '';
-  var body = S.sub === 'trip' ? viewTrip(car, t) : S.sub === 'newdriver' ? viewNewDriver() : S.sub === 'history' ? viewHistory(car) : S.sub === 'info' ? viewInfo(car) : viewMaint(car);
+  var title = { trip: t ? 'คืนรถ' : 'เบิกรถ', newdriver: 'เพิ่มชื่อคนขับ', history: 'ประวัติการใช้งาน', info: 'ข้อมูลรถ', maint: 'ประวัติซ่อมบำรุง', resv: 'จองรถ' }[S.sub] || '';
+  var body = S.sub === 'trip' ? viewTrip(car, t) : S.sub === 'newdriver' ? viewNewDriver() : S.sub === 'history' ? viewHistory(car) : S.sub === 'info' ? viewInfo(car) : S.sub === 'resv' ? viewResv(car) : viewMaint(car);
   var anim = S.lastSheet === S.sub ? '' : ' slidein'; S.lastSheet = S.sub;
   return '<div class="subpage' + anim + '">' + (S.sub === 'newdriver' ? '<button class="backlink" data-act="sub" data-s="trip">← กลับไปเบิกรถ</button>' : '<button class="backlink" data-act="closesheet">← กลับเมนูรถ</button>') +
     '<h2 class="sp-title">' + title + '</h2>' + body + '<div class="swipe-hint">ปัดขวาเพื่อย้อนกลับ</div></div>';
@@ -867,6 +869,58 @@ function serviceCard(car, d) {
   return h + '<button class="line" data-act="addservice">บันทึกการเช็คระยะครั้งใหม่</button></div>';
 }
 
+/* ---------- จองรถล่วงหน้า (ตารางจอง ไม่ผูกกับการเบิกรถ) ---------- */
+function resvOf(plate) { return (S.resv || []).filter(function (r) { return r.plate === plate && r.status === 'active' && String(r.end) > nowStr(); }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }); }
+function nowStr() { var d = new Date(); return today() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function rDate(r) { var d = String(r.start).slice(0, 10), t = today(), n = daysLeft(d); return (n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : thDateShort(d)); }
+function thDateShort(d) { var a = d.split('-'); return Number(a[2]) + ' ' + MONTHS_S[Number(a[1]) - 1] + ' ' + String((Number(a[0]) + 543) % 100); }
+var MONTHS_S = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function rTime(r) { return String(r.start).slice(11, 16) + '–' + String(r.end).slice(11, 16); }
+function resvSub(car) {
+  var l = resvOf(car.plate);
+  if (!l.length) return 'จองล่วงหน้า เลือกวันและเวลา';
+  return 'จองถัดไป ' + rDate(l[0]) + ' ' + rTime(l[0]) + ' · ' + esc(l[0].name) + (l.length > 1 ? ' (+' + (l.length - 1) + ')' : '');
+}
+function nextHour() { var d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return d; }
+function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':00'; }
+function viewResv(car) {
+  var list = resvOf(car.plate), nh = nextHour(), sh = hhmm(nh), eh = hhmm(new Date(nh.getTime() + 3600000));
+  var d0 = nh.getDate() === new Date().getDate() ? today() : (function () { var x = new Date(nh); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); })();
+  var h = '';
+  if (!S.resvOk) h += '<div class="alert">ระบบจองรถยังใช้ไม่ได้ ต้องให้แอดมินวางโค้ด Apps Script รุ่นใหม่ก่อน</div>';
+  h += '<form class="card xform" id="fResv"><h2>จองรถ ' + esc(car.plate) + '</h2><div class="mute" style="font-size:13px">จองแล้วใช้ได้เลย ไม่ต้องรออนุมัติ ช่วงเวลาที่มีคนจองแล้วจองซ้อนไม่ได้</div>' +
+    '<label>วันที่</label><input name="date" type="date" value="' + d0 + '" min="' + today() + '" required>' +
+    '<div class="xrow2"><div><label>เวลาเริ่ม</label><input name="startTime" type="time" value="' + sh + '" required></div><div><label>เวลาสิ้นสุด</label><input name="endTime" type="time" value="' + eh + '" required></div></div>' +
+    '<label>วัตถุประสงค์ <span class="mute opt">ไม่บังคับ</span></label><input name="purpose" maxlength="200" placeholder="เช่น พบลูกค้า">' +
+    '<label>ปลายทาง <span class="mute opt">ไม่บังคับ</span></label><input name="dest" maxlength="120" placeholder="เช่น สรรพากรพื้นที่บางรัก">' +
+    nameField('ชื่อผู้จอง') + '<button type="submit">จองรถ</button></form>';
+  h += '<div class="card"><h2>รายการจองของรถคันนี้ (' + list.length + ')</h2>' + (list.length ? list.map(function (r) {
+    var mine = S.name && String(r.name) === S.name;
+    return '<div class="rv' + (daysLeft(String(r.start).slice(0, 10)) === 0 ? ' today' : '') + '"><div class="rv-d"><b>' + rDate(r) + '</b><span>' + rTime(r) + '</span></div><div class="rv-i"><b>' + esc(r.name) + '</b>' +
+      '<span>' + esc([r.purpose, r.dest].filter(Boolean).join(' · ') || 'ไม่ระบุวัตถุประสงค์') + '</span></div>' +
+      (mine ? '<button type="button" class="small line" data-act="resvcancel" data-id="' + esc(r.id) + '">ยกเลิก</button>' : '') + '</div>';
+  }).join('') : '<div class="mute">ยังไม่มีการจอง</div>') + '</div>';
+  return h;
+}
+async function cancelResv(id, admin) {
+  var r = (S.resv || []).filter(function (x) { return x.id === id; })[0];
+  var ok = await askConfirm('ยกเลิกการจอง ' + (r ? r.plate + ' ' + rDate(r) + ' ' + rTime(r) + ' ของ ' + r.name : '') + ' ?', 'ยกเลิกการจอง');
+  if (!ok) return;
+  try { await call(admin ? 'cancelReservationAdmin' : 'cancelReservation', admin ? { id: id, pin: S.pin } : { id: id, name: S.name }); toast('ยกเลิกการจองแล้ว', 'ok'); await load(); render(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+// หน้าแอดมิน: ตารางจองรถทุกคัน
+function admResv() {
+  var list = (S.resv || []).filter(function (r) { return r.status === 'active' && String(r.end) > nowStr(); }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+  if (!S.resvOk) return emptyState('calendar', 'ระบบจองรถยังไม่พร้อม', 'ต้องวางโค้ด Apps Script รุ่นใหม่ก่อน');
+  if (!list.length) return emptyState('calendar', 'ยังไม่มีการจองรถ', 'เมื่อคนขับจองรถล่วงหน้า รายการจะขึ้นที่นี่');
+  var byPlate = {}; S.cars.forEach(function (c) { byPlate[c.plate] = c; });
+  return '<div class="card flush"><h2>การจองที่จะมาถึง (' + list.length + ')</h2>' + dt(['วัน', 'เวลา', 'ทะเบียน', 'ผู้จอง', 'วัตถุประสงค์ / ปลายทาง', ''], list.map(function (r) {
+    return ['<b>' + rDate(r) + '</b><div class="sub">' + thDate(String(r.start).slice(0, 10)) + '</div>', rTime(r), byPlate[r.plate] ? miniPlate(byPlate[r.plate]) : esc(r.plate), esc(r.name),
+      esc([r.purpose, r.dest].filter(Boolean).join(' · ') || '-'), '<div class="acts"><button class="small line" data-act="resvcancel_a" data-id="' + esc(r.id) + '">ยกเลิก</button></div>'];
+  })) + '<div class="mute" style="font-size:13px;padding:10px 12px">การจองเป็นเพียงตารางนัดหมาย ไม่ล็อกการเบิกรถ คนขับยกเลิกของตัวเองได้ที่หน้ารถ แอดมินยกเลิกได้ทุกรายการ</div></div>';
+}
+
 function viewMaint(car) {
   var d = histOf(car.plate);
   var h = serviceCard(car, d);
@@ -1090,6 +1144,7 @@ var ADMIN_PAGES = [
   ['overview', 'ภาพรวม', 'home', 'สถานะรถวันนี้ และสิ่งที่ต้องจัดการ'],
   ['cars', 'จัดการรถ', 'car', 'เพิ่ม แก้ไข หรือนำรถออกจากระบบ แก้ทะเบียนแล้ว QR เดิมยังใช้ได้'],
   ['qr', 'QR ติดรถ', 'qr', 'QR ประจำรถแต่ละคัน รถใหม่จะมี QR ขึ้นที่นี่อัตโนมัติ'],
+  ['resv', 'การจองรถ', 'calendar', 'ตารางจองรถล่วงหน้าของทุกคัน และยกเลิกรายการจอง'],
   ['open', 'ค้างเบิก', 'clock', 'รถที่ยังไม่คืน และยกเลิกรายการที่เบิกผิด'],
   ['report', 'รายงานรายเดือน', 'chart', 'ระยะทาง ค่าใช้จ่าย และต้นทุนต่อ กม. แยกต่อคันและต่อคนขับ'],
   ['history', 'ประวัติรถ', 'receipt', 'ดูย้อนหลังรายเดือนว่ารถแต่ละคันไปไหนมาบ้าง ใครใช้ และดาวน์โหลดเป็น Excel / CSV'],
@@ -1099,6 +1154,7 @@ var ADMIN_PAGES = [
 function licDays(d) { return daysLeft(d.licenseExp); }
 function adminCount(k) {
   if (k === 'open') return S.open.length;
+  if (k === 'resv') return (S.resv || []).filter(function (r) { return r.status === 'active' && String(r.start).slice(0, 10) === today(); }).length;
   if (k === 'overview') return S.alerts.filter(function (a) { return a.expired; }).length + S.open.filter(function (t) { return overdue(t.ts); }).length;
   if (k === 'drivers' && S.dlist) return S.dlist.filter(function (d) { var n = licDays(d); return d.active !== 'N' && n !== null && n <= 30; }).length;
   return 0;
@@ -1200,7 +1256,7 @@ function viewAdmin() {
   if (S.asub === 'drivers') acts = '<button data-act="newdrv">+ เพิ่มคนขับ</button>';
   if (S.asub === 'qr' && S.cars.length) acts = '<button class="ghost" data-act="print">พิมพ์ QR ทั้งหมด</button>';
   if (S.asub === 'report') acts = '<input type="month" id="rMonth" aria-label="เดือน" value="' + esc(S.rmonth || today().slice(0, 7)) + '"><button data-act="runreport">ดูรายงาน</button>';
-  var body = { cars: admCars, qr: admQr, open: admOpen, report: admReport, history: admHistory, drivers: admDrivers, settings: admSettings }[S.asub] || admOverview;
+  var body = { cars: admCars, qr: admQr, resv: admResv, open: admOpen, report: admReport, history: admHistory, drivers: admDrivers, settings: admSettings }[S.asub] || admOverview;
   return '<div class="adm">' + side + '<section class="adm-main">' +
     '<div class="desk-note alert">หน้าแอดมินออกแบบสำหรับคอมพิวเตอร์ เปิดบนจอใหญ่จะใช้งานง่ายกว่า <button class="small ghost" data-act="mobback" style="margin-top:6px">← กลับเมนูแอดมินบนมือถือ</button></div>' +
     (S.pinRequired ? '' : '<div class="pinwarn noprint">' + ic('shield', 16) + '<span><b>ยังไม่เปิดรหัสแอดมิน</b> ใครมีลิงก์หน้านี้ก็เข้าได้ ควรเปิดก่อนแจก QR (ดู README)</span></div>') +
@@ -1875,6 +1931,8 @@ function bindForms() {
     var dist = Number(d.odoEnd) - Number(t.odoStart);
     return dist > TRIP_MAX ? 'ระยะทางเที่ยวนี้ ' + km(dist) + ' กม. มากผิดปกติ กรุณาตรวจสอบเลขไมล์อีกครั้ง' : '';
   });
+  hook('#fResv', 'addReservation', function (d) { return { name: d.name, plate: S.plate, date: d.date, startTime: d.startTime, endTime: d.endTime, purpose: d.purpose, dest: d.dest }; },
+    'จองรถเรียบร้อย', function () { S.sub = 'resv'; S.lastSheet = 'resv'; });
   hook('#fMaint', 'addMaintenance', function (d) {
     return { name: d.name, plate: S.plate, date: d.date, type: d.type, detail: d.detail, odo: d.odo, shop: d.shop, cost: d.cost, nextDate: d.nextDate, nextOdo: d.nextOdo, images: pendingImages };
   }, 'บันทึกประวัติซ่อมบำรุงแล้ว', function () { S.hist = {}; S.tab = 'car'; S.sub = 'maint'; S.mopen = false; S.mdef = ''; });
@@ -2029,6 +2087,8 @@ function bindForms() {
         });
       }
       else if (a === 'cancel') cancelTrip(b.dataset.id);
+      else if (a === 'resvcancel') cancelResv(b.dataset.id, false);
+      else if (a === 'resvcancel_a') cancelResv(b.dataset.id, true);
       else if (a === 'runreport') runReport(b);
       else if (a === 'export') exportReport(b);
       else if (a === 'logout') { S.pin = ''; S.edit = ''; S.dlist = null; sset('sessionStorage', 'adminPin', ''); showWho(); render(); }
@@ -2282,6 +2342,7 @@ async function load() {
   S.pinRequired = !!d.pinRequired; if (!S.pinRequired) S.pin = '';
   S.types = d.expenseTypes; S.mtypes = d.maintTypes;
   S.allUsage = d.usage; S.maint = d.maintenance;
+  S.resvOk = Array.isArray(d.reservations); S.resv = S.resvOk ? d.reservations : [];
   var last = {};
   d.usage.forEach(function (u) { if (u.status !== 'cancelled') last[u.plate] = u.odoEnd !== '' ? u.odoEnd : u.odoStart; });
   S.cars = d.cars.filter(function (c) { return c.active !== 'N'; }).map(function (c) { c.lastOdo = last[c.plate] == null ? '' : last[c.plate]; return c; });

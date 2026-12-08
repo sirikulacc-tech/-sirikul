@@ -19,6 +19,8 @@ const MAX_DOC_BYTES = 6 * 1024 * 1024;
 // ค่าซ่อมบำรุงบันทึกที่เมนูซ่อมบำรุง ไม่ซ้ำกับค่าใช้จ่ายทั่วไป
 const PLATE_COLORS = ['black', 'green', 'blue', 'red']; // ขาว-ดำ / ขาว-เขียว / ขาว-น้ำเงิน / ป้ายแดง
 const FUEL_TYPES = ['แก๊สโซฮอล์ 95', 'แก๊สโซฮอล์ 91', 'แก๊สโซฮอล์ E20', 'แก๊สโซฮอล์ E85', 'เบนซิน 95', 'ดีเซล', 'ดีเซล B7', 'ดีเซลพรีเมียม', 'LPG', 'NGV', 'อื่นๆ'];
+const RESV_DAYS_AHEAD = 90;   // จองล่วงหน้าได้ไม่เกินกี่วัน
+const RESV_MAX_ACTIVE = 10;   // ต่อคน ที่ยังไม่ถึงเวลาใช้
 const EXPENSE_TYPES = ['น้ำมัน', 'ล้างรถ', 'ทางด่วน/ที่จอด', 'ภาษี/พ.ร.บ.', 'ประกัน', 'อื่นๆ'];
 
 // ชื่อแท็บ + คอลัมน์ (key ใช้ในโค้ด, h คือหัวตารางที่เห็นใน Sheet)
@@ -62,6 +64,14 @@ const SCHEMA = {
       ['images', 'ลิงก์รูป'], ['email', 'อีเมลผู้บันทึก'], ['name', 'ชื่อผู้บันทึก']
     ],
     textCols: ['date', 'nextDate']
+  },
+  reservations: {
+    title: 'การจองรถ',
+    cols: [
+      ['id', 'รหัส'], ['plate', 'ทะเบียน'], ['name', 'ผู้จอง'], ['start', 'เริ่ม'], ['end', 'สิ้นสุด'],
+      ['purpose', 'วัตถุประสงค์'], ['dest', 'ปลายทาง'], ['status', 'สถานะ (active/cancelled)'], ['created', 'เวลาที่จอง'], ['cancelBy', 'ผู้ยกเลิก']
+    ],
+    textCols: ['start', 'end', 'created']
   },
   drivers: {
     title: 'รายชื่อคนขับ',
@@ -176,6 +186,8 @@ function api(action, payload) {
       case 'returnCar': return ok_(returnCar_(payload));
       case 'addExpense': return ok_(addExpense_(payload));
       case 'addMaintenance': return ok_(addMaintenance_(payload));
+      case 'addReservation': return ok_(addReservation_(payload));
+      case 'cancelReservation': return ok_(cancelReservation_(payload, false));
       // งานแอดมิน (ต้องผ่านรหัสแอดมินเมื่อเปิดใช้)
       case 'checkPin': requirePin_(payload.pin); return ok_(true);
       case 'monthData': requirePin_(payload.pin); return ok_(monthDataClean_(payload.month));
@@ -187,6 +199,7 @@ function api(action, payload) {
       case 'setCarActive': requirePin_(payload.pin); return ok_(setCarActive_(payload));
       case 'setCarModes': requirePin_(payload.pin); return ok_(setCarModes_(payload));
       case 'cancelTrip': requirePin_(payload.pin); return ok_(cancelTrip_(payload));
+      case 'cancelReservationAdmin': requirePin_(payload.pin); return ok_(cancelReservation_(payload, true));
       case 'saveSettings': requirePin_(payload.pin); return ok_(saveSettings_(payload));
       case 'ocrRegDoc': requirePin_(payload.pin); return ok_(ocrRegDoc_(payload));
       default: throw new Error('ไม่รู้จักคำสั่ง');
@@ -232,6 +245,7 @@ function data_() {
     usage: usage.filter(function (u, i) { return String(u.ts).slice(0, 10) >= since || u.status === 'open' || latest[u.plate] === i; }).map(clean_),
     expenses: readRows_('expenses').filter(function (e) { return String(e.date) >= since; }).map(clean_),
     maintenance: readRows_('maintenance').map(clean_),
+    reservations: resvUpcoming_().map(clean_),
     driverNames: readRows_('drivers').filter(function (d) { return d.active !== 'N' && d.name; }).map(function (d) { return String(d.name); }),
     ver: dataVer_(),
     settings: settings_(),
@@ -474,7 +488,7 @@ function saveCar_(p) {
 
 // ย้ายประวัติทั้งหมดไปอยู่ใต้ทะเบียนใหม่ (เรียกภายใน lock)
 function renamePlate_(from, to) {
-  ['usage', 'expenses', 'maintenance'].forEach(function (k) {
+  ['usage', 'expenses', 'maintenance', 'reservations'].forEach(function (k) {
     const sh = sheet_(k);
     const last = sh.getLastRow();
     if (last < 2) return;
@@ -654,6 +668,53 @@ function money_(v, label) {
   return Math.round(n * 100) / 100;
 }
 
+/* ---------- จองรถล่วงหน้า (แสดงตารางจอง ไม่ผูกกับการเบิกรถ) ---------- */
+// เก็บเวลาเป็นข้อความ "yyyy-MM-dd HH:mm" เปรียบเทียบเรียงตามตัวอักษรได้ตรงเวลา (เขตเวลาไทย)
+function resvUpcoming_() {
+  const from = Utilities.formatDate(new Date(Date.now() - 86400000), TZ, 'yyyy-MM-dd HH:mm');
+  return readRows_('reservations').filter(function (r) { return r.status === 'active' && String(r.end) >= from; })
+    .sort(function (a, b) { return String(a.start) < String(b.start) ? -1 : 1; });
+}
+function addReservation_(p) {
+  const car = findCar_(p.plate);
+  if (carMode_(car) !== 'pool') throw new Error('รถคันนี้ไม่เปิดให้จองผ่านระบบ');
+  const name = name_(p.name);
+  if (!readRows_('drivers').some(function (d) { return String(d.name) === name && d.active !== 'N'; })) throw new Error('ไม่พบชื่อ "' + name + '" ในระบบ กรุณาเพิ่มชื่อคนขับก่อนจองรถ');
+  const date = dateStr_(p.date);
+  const tm = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!tm.test(String(p.startTime || '')) || !tm.test(String(p.endTime || ''))) throw new Error('เวลาเริ่มหรือเวลาสิ้นสุดไม่ถูกต้อง');
+  const start = date + ' ' + p.startTime, end = date + ' ' + p.endTime;
+  if (end <= start) throw new Error('เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม');
+  const nowS = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+  if (end <= nowS) throw new Error('ช่วงเวลานี้ผ่านไปแล้ว');
+  const limit = Utilities.formatDate(new Date(Date.now() + RESV_DAYS_AHEAD * 86400000), TZ, 'yyyy-MM-dd');
+  if (date > limit) throw new Error('จองล่วงหน้าได้ไม่เกิน ' + RESV_DAYS_AHEAD + ' วัน');
+  const purpose = str_(p.purpose, 200), dest = str_(p.dest, 120);
+  return lock_(function () {
+    const act = readRows_('reservations').filter(function (r) { return r.status === 'active'; });
+    const clash = act.filter(function (r) { return r.plate === car.plate && String(r.start) < end && String(r.end) > start; })[0];
+    if (clash) throw new Error('ช่วงเวลานี้รถถูกจองแล้วโดย ' + clash.name + ' (' + String(clash.start).slice(11) + '-' + String(clash.end).slice(11) + ')');
+    const mine = act.filter(function (r) { return String(r.name) === name && String(r.end) > nowS; }).length;
+    if (mine >= RESV_MAX_ACTIVE) throw new Error('มีการจองที่ยังไม่ถึงเวลาใช้ครบ ' + RESV_MAX_ACTIVE + ' รายการแล้ว กรุณายกเลิกรายการเก่าก่อน');
+    const row = { id: Utilities.getUuid(), plate: car.plate, name: name, start: start, end: end, purpose: purpose, dest: dest, status: 'active', created: now_(), cancelBy: '' };
+    appendRow_('reservations', row);
+    return { id: row.id };
+  });
+}
+// ผู้จองยกเลิกของตัวเองได้ (ตรงกับชื่อที่จอง) แอดมินยกเลิกได้ทุกรายการ (ต้องผ่าน PIN ที่ api)
+function cancelReservation_(p, admin) {
+  const who = admin ? 'แอดมิน' : name_(p.name);
+  return lock_(function () {
+    const r = readRows_('reservations').filter(function (x) { return x.id === p.id; })[0];
+    if (!r) throw new Error('ไม่พบรายการจอง');
+    if (r.status !== 'active') throw new Error('รายการนี้ถูกยกเลิกไปแล้ว');
+    if (!admin && String(r.name) !== who) throw new Error('ยกเลิกได้เฉพาะผู้จองเท่านั้น');
+    r.status = 'cancelled'; r.cancelBy = who;
+    writeRow_(sheet_('reservations'), r._row, 'reservations', r);
+    return { id: r.id };
+  });
+}
+
 /* ---------- ยกเลิกรายการเบิกที่ผิด (แอดมิน) ---------- */
 function cancelTrip_(p) {
   const reason = str_(p.reason, 150);
@@ -750,6 +811,7 @@ function sampleTargets_() {
     usage: readRows_('usage').filter(function (r) { return byPlate(r) || byName(r); }),
     expenses: readRows_('expenses').filter(function (r) { return byPlate(r) || byName(r); }),
     maintenance: readRows_('maintenance').filter(function (r) { return byPlate(r) || byName(r); }),
+    reservations: readRows_('reservations').filter(function (r) { return byPlate(r) || byName(r); }),
     drivers: readRows_('drivers').filter(byName)
   };
 }
@@ -787,7 +849,14 @@ function ss_() {
 }
 
 function sheet_(key) {
-  const sh = ss_().getSheetByName(SCHEMA[key].title), n = SCHEMA[key].cols.length;
+  const sc = SCHEMA[key], n = sc.cols.length;
+  let sh = ss_().getSheetByName(sc.title);
+  if (!sh) { // แท็บใหม่ที่เพิ่มภายหลัง (เช่น การจองรถ) สร้างให้เองครั้งแรกที่ใช้ ไม่ต้องรัน setup ซ้ำ
+    sh = ss_().insertSheet(sc.title);
+    sh.getRange(1, 1, 1, n).setValues([sc.cols.map(function (c) { return c[1]; })]).setFontWeight('bold').setBackground('#e8f6de');
+    sh.setFrozenRows(1);
+    sc.cols.forEach(function (c, i) { if (sc.textCols.indexOf(c[0]) >= 0) sh.getRange(2, i + 1, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@'); });
+  }
   if (sh.getMaxColumns() < n) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns()); // Sheet ใหม่มีแค่ 26 คอลัมน์
   return sh;
 }
