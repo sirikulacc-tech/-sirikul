@@ -1215,3 +1215,6 @@ svg.vi .tr { fill:#26302b; } svg.vi .rm { fill:#cfd8d3; }
 .boot-t { font-size:15px; font-weight:600; color:var(--mute); }
 @keyframes bootspin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .boot-logo::before { animation-duration:3s; } }
+
+.boot-slow { margin-top:6px; text-align:center; font-size:14px; line-height:1.55; color:var(--mute); animation:fade .3s ease both; }
+.boot-retry { display:inline-block; width:auto; min-height:0; margin:10px 0 0; padding:9px 26px; border-radius:999px; font-size:15px; }

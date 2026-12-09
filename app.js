@@ -2619,6 +2619,14 @@ $('#modalClose').addEventListener('click', function () { $('#modal').style.displ
 document.querySelectorAll('nav button').forEach(function (b) {
   b.addEventListener('click', function () { S.tab = b.dataset.t; S.sub = ''; S.lastSheet = ''; render(); window.scrollTo(0, 0); });
 });
+// โหลดนานเกิน 8 วินาที (เน็ตช้า/หลุด) ขึ้นข้อความและปุ่มลองใหม่ ไม่ปล่อยให้หน้าค้างโดยไม่มีทางออก
+function retryBtn() { return '<button type="button" class="boot-retry" onclick="location.reload()">ลองใหม่</button>'; }
+setTimeout(function () {
+  var b = document.querySelector('#app .boot'); if (!b || b.querySelector('.boot-slow')) return;
+  var d = document.createElement('div'); d.className = 'boot-slow';
+  d.innerHTML = '<div>ใช้เวลานานกว่าปกติ กรุณารอสักครู่<br>ถ้าสัญญาณอินเทอร์เน็ตไม่ดี ลองเปลี่ยนจุดหรือกดลองใหม่</div>' + retryBtn();
+  b.appendChild(d);
+}, 8000);
 load().then(function () {
   var hit = ADMIN_MODE ? null : S.cars.filter(function (c) { return (INITIAL_CAR && c.id === INITIAL_CAR) || (!INITIAL_CAR && INITIAL_PLATE && c.plate === INITIAL_PLATE); })[0];
   if (ADMIN_MODE) { startLive(); }
@@ -2631,5 +2639,5 @@ load().then(function () {
   render();
 }).catch(function (e) {
   $('#hLeft').innerHTML = '<div class="htitle">เข้าใช้งานไม่ได้</div>';
-  $('#app').innerHTML = '<div class="card"><h2>เข้าใช้งานไม่ได้</h2>' + esc(e.message) + '</div>';
+  $('#app').innerHTML = '<div class="card"><h2>เข้าใช้งานไม่ได้</h2>' + esc(e.message) + '<div class="boot-slow" style="margin-top:12px">' + retryBtn() + '</div></div>';
 });
