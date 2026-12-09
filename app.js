@@ -112,6 +112,38 @@ function updateSteps(focus) {
     if (nx) nx.focus({ preventScroll: false });
   }
 }
+// คืนรถทีละขั้น: 1 เลขไมล์ → 2 ความผิดปกติ → 3 รูป + ยืนยัน (แสดงทีละขั้น ไม่ขึ้นรวมกัน)
+function retSteps(f) {
+  var E = f.elements;
+  var go = function (n) {
+    f.dataset.stage = n;
+    f.querySelectorAll('.rstep').forEach(function (el) { var on = Number(el.dataset.rstep) === n; el.classList.toggle('hide', !on); if (on) { el.classList.remove('step-in'); void el.offsetWidth; el.classList.add('step-in'); } });
+    $('#rsN').textContent = n;
+    f.querySelectorAll('.rdots i').forEach(function (d, i) { d.classList.toggle('on', i < n); });
+    if (n === 3) {
+      var t = openTripOf(S.plate), v = Number(E['odoEnd'].value), iss = E['issue'].value.trim();
+      put($('#rSum'), '<div><span class="mute">ไมล์หลังกลับ</span> <b>' + km(v) + ' กม.</b>' + (t ? ' <span class="mute">(เที่ยวนี้ ' + km(v - Number(t.odoStart)) + ' กม.)</span>' : '') + '</div>' +
+        '<div><span class="mute">ความผิดปกติ</span> <b>' + (iss ? esc(iss) : 'ไม่มี') + '</b></div>');
+    }
+    var h = f.querySelector('.rhead'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (n === 1) E['odoEnd'].focus({ preventScroll: true });
+  };
+  var next1 = function () {
+    var t = openTripOf(S.plate), v = E['odoEnd'].value;
+    if (v === '') { $('#tripKm').innerHTML = '<span class="cd-bad">กรุณากรอกเลขไมล์ก่อน</span>'; E['odoEnd'].focus(); return; }
+    if (t && Number(v) < Number(t.odoStart)) { $('#tripKm').innerHTML = '<span class="cd-bad">เลขไมล์น้อยกว่าไมล์ก่อนออก กรุณาตรวจอีกครั้ง</span>'; return; }
+    go(2);
+  };
+  E['odoEnd'].addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); next1(); } });
+  f.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button'); if (!b) return;
+    if (b.dataset.rnext === '1') next1();
+    else if (b.dataset.rnext === '2') { if (!E['issue'].value.trim()) { E['issue'].focus(); toast('พิมพ์รายละเอียดสิ่งที่ผิดปกติก่อน', 'err'); return; } go(3); }
+    else if (b.dataset.rissue === 'no') { E['issue'].value = ''; $('#issueBox').classList.add('hide'); go(3); }
+    else if (b.dataset.rissue === 'yes') { $('#issueBox').classList.remove('hide'); b.classList.add('on'); E['issue'].focus(); }
+    else if (b.dataset.rback) go(Number(b.dataset.rback));
+  });
+}
 function updateDriverUI() { updateDriverUI_(); updateSteps(); }
 // เขียน innerHTML เฉพาะเมื่อข้อความเปลี่ยนจริง (กันปุ่มถูกสลับตัวระหว่างที่ผู้ใช้กำลังแตะ ทำให้การแตะหาย)
 function put(el, html) { if (el && el._h !== html) { el.innerHTML = html; el._h = html; } }
@@ -846,10 +878,22 @@ function viewTrip(car, t) {
     '<div class="tripbox"><div><span class="mute">เบิกโดย</span> <b>' + esc(t.name) + '</b></div><div class="mute">' + thTime(t.ts) + ' · ไมล์ก่อน ' + km(t.odoStart) + '</div>' +
     '<div>' + esc(t.purpose) + (t.dest ? ' · ' + esc(t.dest) : '') + '</div></div>' +
     '<input type="hidden" name="id" value="' + esc(t.id) + '">' +
-    '<label>เลขไมล์หลังกลับ (กม.) <span class="req">*</span></label><input name="odoEnd" type="number" inputmode="numeric" min="' + esc(t.odoStart) + '" required placeholder="พิมพ์เลขไมล์ที่เห็นบนหน้าปัด">' +
-    '<div id="tripKm" class="mute" style="font-size:13.5px;margin-top:6px"></div>' +
-    '<label>ความผิดปกติของการใช้งานครั้งนี้ <span class="mute opt">ไม่บังคับ</span></label><textarea name="issue" rows="2" maxlength="300" placeholder="เช่น มีเสียงดังที่ล้อหน้า ไฟเตือนขึ้น รอยขีดข่วน (ถ้าไม่มีเว้นว่างได้)"></textarea>' +
-    imageField('ถ่ายรูปหน้าปัดไมล์ตอนคืน (ถ้ามี)') + '<button type="submit">คืนรถ</button></form>';
+    '<div class="rhead"><span>ขั้นที่ <b id="rsN">1</b> จาก 3</span><div class="rdots"><i class="on"></i><i></i><i></i></div></div>' +
+    '<div class="rstep" data-rstep="1"><div class="rq">กรอกเลขไมล์ที่เห็นบนหน้าปัดรถ</div>' +
+    '<div class="rhelp">ดูตัวเลขไมล์ (กม.) ตอนนี้บนหน้าปัด แล้วพิมพ์ลงช่องด้านล่าง (ไมล์ก่อนออก ' + km(t.odoStart) + ')</div>' +
+    '<input name="odoEnd" class="rbig" type="number" inputmode="numeric" min="' + esc(t.odoStart) + '" required placeholder="พิมพ์เลขไมล์หลังกลับ">' +
+    '<div id="tripKm" class="mute" style="font-size:14px;margin-top:8px;min-height:20px"></div>' +
+    '<button type="button" data-rnext="1">ถัดไป</button></div>' +
+    '<div class="rstep hide" data-rstep="2"><div class="rq">รถมีอะไรผิดปกติระหว่างใช้งานไหม?</div>' +
+    '<div class="rhelp">เช่น เสียงดัง ไฟเตือนขึ้น รอยขีดข่วน ช่วยให้ผู้ดูแลรถรู้และซ่อมได้ทัน</div>' +
+    '<div class="rchoice"><button type="button" class="line" data-rissue="no">ไม่มีอะไรผิดปกติ</button><button type="button" class="line" data-rissue="yes">มีสิ่งผิดปกติ</button></div>' +
+    '<div id="issueBox" class="hide"><label>พิมพ์รายละเอียดสิ่งที่ผิดปกติ <span class="req">*</span></label><textarea name="issue" rows="3" maxlength="300" placeholder="เช่น มีเสียงดังที่ล้อหน้า ไฟเตือนขึ้น รอยขีดข่วนที่ประตูขวา"></textarea>' +
+    '<button type="button" data-rnext="2">ถัดไป</button></div>' +
+    '<button type="button" class="ghost rback" data-rback="1">← ย้อนกลับ</button></div>' +
+    '<div class="rstep hide" data-rstep="3"><div class="rq">ขั้นสุดท้าย: ถ่ายรูปหน้าปัด (ถ้ามี) แล้วกดคืนรถ</div>' +
+    '<div class="rsum" id="rSum"></div>' +
+    imageField('ถ่ายรูปหน้าปัดไมล์ตอนคืน (ไม่บังคับ)') + '<button type="submit">ยืนยันคืนรถ</button>' +
+    '<button type="button" class="ghost rback" data-rback="2">← ย้อนกลับ</button></div></form>';
 }
 
 // ประวัติของรถคำนวณจากข้อมูลที่โหลดมาแล้ว (การใช้รถย้อนหลัง 12 เดือน, ซ่อมบำรุงทั้งหมด)
@@ -2195,6 +2239,7 @@ function bindForms() {
     });
   });
   var fr = $('#fReturn');
+  if (fr) retSteps(fr);
   if (fr) fr.elements['odoEnd'].addEventListener('input', function () {
     var t = openTripOf(S.plate), v = Number(fr.elements['odoEnd'].value);
     $('#tripKm').innerHTML = t && fr.elements['odoEnd'].value ? (v >= Number(t.odoStart) ? 'ระยะทางเที่ยวนี้ ' + km(v - Number(t.odoStart)) + ' กม.' : '<span class="cd-bad">น้อยกว่าไมล์ก่อนออก</span>') : '';

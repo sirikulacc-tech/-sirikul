@@ -1223,3 +1223,19 @@ svg.vi .tr { fill:#26302b; } svg.vi .rm { fill:#cfd8d3; }
 .pv-load.hide { display:none; }
 .pv-n { flex:none; width:42px; min-width:42px; height:42px; display:grid; place-items:center; padding:0 12px; margin:0; border-radius:50%; border:2px solid var(--line); background:var(--input); color:var(--text); font-weight:700; min-height:0; }
 .pv-n.on { border-color:var(--pri); color:var(--pri); }
+
+/* ===== คืนรถทีละขั้น ===== */
+.rhead { display:flex; align-items:center; justify-content:space-between; margin:14px 0 4px; font-size:14px; color:var(--mute); }
+.rhead b { color:var(--pri); }
+.rdots { display:flex; gap:6px; }
+.rdots i { width:28px; height:6px; border-radius:99px; background:var(--line); }
+.rdots i.on { background:var(--pri); }
+.rstep.hide { display:none; }
+.rstep.step-in { animation:fade .25s ease both; }
+.rq { font-size:20px; font-weight:800; margin:10px 0 4px; line-height:1.35; }
+.rhelp { font-size:14.5px; color:var(--mute); margin-bottom:12px; }
+.rbig { font-size:26px; font-weight:800; text-align:center; padding:16px 12px; letter-spacing:.5px; }
+.rchoice { display:grid; gap:10px; margin:6px 0 12px; }
+.rchoice button.on { border-color:var(--warn); background:var(--warn-bg); color:var(--warn); }
+.rsum { display:grid; gap:6px; padding:12px 14px; border-radius:14px; background:var(--pri-soft); margin:8px 0 10px; font-size:15px; }
+.rback { margin-top:8px; }
