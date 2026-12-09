@@ -1,5 +1,5 @@
 /* ===== ธีมเทศกาล (Sirikul Accounting) =====
-   16 เทศกาล แต่ละแบบมีภาษาภาพของตัวเอง: แบนเนอร์ดูเดิลที่เล่นกับคำว่า "Sirikul Accounting" และโลโก้ + เอฟเฟกต์เบาๆ ลอยทั่วจอ + สีแถบหัว
+   19 เทศกาล แต่ละแบบมีภาษาภาพของตัวเอง: แบนเนอร์ดูเดิลที่เล่นกับคำว่า "Sirikul Accounting" และโลโก้ + เอฟเฟกต์เบาๆ ลอยทั่วจอ + สีแถบหัว
    เลือกธีมอัตโนมัติตามวันที่ (วันลอยกระทงคำนวณจากข้างขึ้นข้างแรม) แอดมินเลือกเอง/ปิดได้ในหน้า "ตั้งค่า" (เก็บที่ Apps Script: themeMode)
    ลองดูตัวอย่างโดยเติม ?theme=รหัส ท้ายลิงก์ เช่น ?theme=songkran (ปิด: ?theme=off)
    ไฟล์นี้ต้องโหลดก่อน app.js สไตล์อยู่ใน fest.css ธีมที่ไม่ได้ใช้จะไม่โหลดฟอนต์ตกแต่ง */
@@ -20,7 +20,10 @@ var FEST = (function () {
     { id: 'visakha', name: 'วิสาขบูชา', emoji: '🪷', when: 'วันเพ็ญเดือน 6 (ช่วง พ.ค.)' },
     { id: 'lent', name: 'เข้าพรรษา', emoji: '🕯️', when: 'วันเพ็ญเดือน 8 (ช่วง ก.ค.)' },
     { id: 'easter', name: 'อีสเตอร์', emoji: '🐰', when: 'ศุกร์ประเสริฐ – วันอีสเตอร์' },
-    { id: 'labour', name: 'วันแรงงาน', emoji: '🛠️', when: '29 เม.ย. – 3 พ.ค.' }
+    { id: 'labour', name: 'วันแรงงาน', emoji: '🛠️', when: '29 เม.ย. – 3 พ.ค.' },
+    { id: 'ramadan', name: 'ต้อนรับรอมฎอน', emoji: '🌙', when: '3 วันแรกของเดือนรอมฎอน (ปฏิทินอิสลาม)' },
+    { id: 'eidfitr', name: 'วันอีดิลฟิตริ', emoji: '🕌', when: 'ท้ายรอมฎอน – 3 ค่ำ เดือนเชาวาล' },
+    { id: 'eidadha', name: 'วันอีดิลอัฎฮา', emoji: '🕋', when: '8 – 12 เดือนซุลฮิจญะฮ์' }
   ];
   var BY = {}; LIST.forEach(function (t) { BY[t.id] = t; });
 
@@ -49,11 +52,25 @@ var FEST = (function () {
   function childDay(y) { var d = new Date(Date.UTC(y, 0, 1)), w = d.getUTCDay(), first = 1 + ((6 - w + 7) % 7); return dn(y, 1, first + 7); }
   // เทศกาลกินเจ เริ่มขึ้น 1 ค่ำ เดือน 9 ≈ 44 วันก่อนวันลอยกระทง (คาดการณ์ ±1 วัน)
   function vegStart(y) { var l = loyDay(y); return l >= 0 ? l - 44 : -1; }
+  // ปฏิทินอิสลามแบบอุมมุลกุรอ (เบราว์เซอร์คำนวณให้) วันจริงในไทยตามประกาศจุฬาราชมนตรี อาจคลาด ±1 วัน
+  function hijri(date) {
+    try {
+      var o = {}; new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' })
+        .formatToParts(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12)).forEach(function (x) { o[x.type] = +x.value; });
+      return o.month ? { m: o.month, d: o.day } : null;
+    } catch (e) { return null; }
+  }
   function pick(date) {
     var y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate(), t = dn(y, m, d);
     if ((m === 12 && d >= 28) || (m === 1 && d <= 3)) return 'newyear';
     if (m === 12 && d >= 18) return 'xmas';
     var cd0 = childDay(y); if (m === 1 && t >= cd0 - 3 && t <= cd0) return 'children';
+    var hj = hijri(date);
+    if (hj) {
+      if ((hj.m === 9 && hj.d <= 3) || (hj.m === 8 && hj.d >= 29)) return 'ramadan';
+      if ((hj.m === 9 && hj.d >= 29) || (hj.m === 10 && hj.d <= 3)) return 'eidfitr';
+      if (hj.m === 12 && hj.d >= 8 && hj.d <= 12) return 'eidadha';
+    }
     var c = CNY[y]; if (c) { var cd = dn(y, c[0], c[1]); if (t >= cd - 3 && t <= cd + 6) return 'cny'; }
     if (m === 2 && d >= 8 && d <= 14) return 'valentine';
     var ea = easterDay(y); if (t >= ea - 2 && t <= ea) return 'easter';
@@ -96,7 +113,10 @@ var FEST = (function () {
     visakha: 'family=Cormorant+Garamond:ital,wght@600',
     lent: 'family=Marko+One',
     easter: 'family=Sniglet:wght@800',
-    labour: 'family=Staatliches'
+    labour: 'family=Staatliches',
+    ramadan: 'family=Cinzel+Decorative:wght@700',
+    eidfitr: 'family=Lobster',
+    eidadha: 'family=Playfair+Display:ital,wght@1,700'
   };
   var loaded = {};
   function loadFonts(id) {
@@ -331,6 +351,52 @@ var FEST = (function () {
     };
   };
 
+  /* ---------- เทศกาลมุสลิม: ใช้ลายเรขาคณิต พระจันทร์เสี้ยว โคมไฟ มัสยิด ไม่ใช้ภาพคน/สัตว์ ---------- */
+  function star(x, y, r, col) {
+    var p = [], k; for (k = 0; k < 10; k++) { var a = (k * 36 - 90) * Math.PI / 180, rr = k % 2 ? r * .42 : r; p.push((x + Math.cos(a) * rr).toFixed(1) + ',' + (y + Math.sin(a) * rr).toFixed(1)); }
+    return '<polygon class="tw" points="' + p.join(' ') + '" fill="' + col + '"/>';
+  }
+  function crescent(x, y, s, col) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M0 0a22 22 0 1 0 14 38a17 17 0 1 1 -14 -38z" fill="' + col + '"/></g>'; }
+
+  ART.ramadan = function () {
+    var lan = function (x, len, d) {
+      return '<g transform="translate(' + x + ' 0)"><g class="swg" style="animation-delay:' + d + 's"><path d="M0 0V' + len + '" stroke="#e9c46a" stroke-width="2"/><g transform="translate(0 ' + len + ')">' +
+        '<path d="M-3 0h6l4 6h-14z" fill="#e9c46a"/><path d="M-10 6h20l3 6h-26z" fill="#d4a017"/><path d="M-12 12h24l-3 34h-18z" fill="#ffb703" fill-opacity=".9" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/>' +
+        '<ellipse cx="0" cy="29" rx="5" ry="11" fill="#fff3b0"/><path d="M-13 46h26l-3 6h-20z" fill="#d4a017"/><path d="M0 52v7" stroke="#e9c46a" stroke-width="2"/><circle cy="62" r="2.6" fill="#e9c46a"/></g></g></g>';
+    };
+    return {
+      back: '<circle cx="50" cy="50" r="58" fill="none" stroke="#ffe08a" stroke-width="2.4" stroke-dasharray="1 8" stroke-linecap="round"/>',
+      front: '<g transform="translate(66 -20) scale(.8)">' + '<path d="M0 0a22 22 0 1 0 14 38a17 17 0 1 1 -14 -38z" fill="#ffe08a" stroke="#c9971c" stroke-width="2" stroke-linejoin="round"/>' + '</g>' + star(100, -6, 7, '#ffe08a'),
+      art: sv('0 0 240 120', star(70, 24, 6, '#fff3b0') + star(40, 70, 4, '#fff3b0') + star(112, 86, 4, '#fff3b0') + lan(150, 18, 0) + lan(184, 44, .8) + lan(218, 10, 1.6), 'd lanterns', 'right:2px;top:0;width:200px;height:auto;'),
+      extra: ''
+    };
+  };
+
+  ART.eidfitr = function () {
+    var mosque = '<g fill="#0f6b48"><path d="M-26 70V48a26 26 0 0 1 52 0v22z"/><path d="M0 22v-12" stroke="#0f6b48" stroke-width="3"/><circle cx="0" cy="6" r="4"/>' +
+      '<path d="M-52 70V30l6-16 6 16v40z"/><path d="M40 70V30l6-16 6 16v40z"/><rect x="-58" y="68" width="116" height="8" rx="2"/></g>' +
+      '<g fill="#fff3c4"><path d="M-7 70V59a7 7 0 0 1 14 0v11z"/><rect x="-47" y="38" width="5" height="9" rx="2.500"/><rect x="45" y="38" width="5" height="9" rx="2.500"/></g>' +
+      '<circle cx="-46" cy="12" r="2.800" fill="#d4a017"/><circle cx="46" cy="12" r="2.800" fill="#d4a017"/>';
+    return {
+      back: '<circle cx="50" cy="50" r="58" fill="none" stroke="#2e9d6b" stroke-width="2.4" stroke-dasharray="1 8" stroke-linecap="round"/>',
+      front: '<g transform="translate(64 -22) scale(.8)"><path d="M0 0a22 22 0 1 0 14 38a17 17 0 1 1 -14 -38z" fill="#f4c430" stroke="#b8860b" stroke-width="2" stroke-linejoin="round"/></g>' + star(98, -8, 7, '#f4c430'),
+      art: sv('0 0 240 120', crescent(78, 10, 1, '#f4c430') + star(122, 26, 6, '#f4c430') + star(60, 70, 4, '#f4c430') + star(24, 40, 5, '#f4c430') + '<g transform="translate(182 46) scale(.78)">' + mosque + '</g>', 'd mosque', 'right:0;bottom:-4px;width:205px;height:auto;'),
+      extra: ''
+    };
+  };
+
+  ART.eidadha = function () {
+    var kaaba = '<g transform="translate(40 40)"><ellipse cx="38" cy="62" rx="56" ry="7" fill="#000" opacity=".28"/><polygon points="0,0 12,-12 76,-12 64,0" fill="#3a3a3a"/><polygon points="64,0 76,-12 76,46 64,58" fill="#0d0d0d"/><rect x="0" y="0" width="64" height="58" fill="#1b1b1b"/>' +
+      '<rect x="0" y="11" width="64" height="8" fill="#d4a017"/><polygon points="64,11 76,-1 76,7 64,19" fill="#b8860b"/><path d="M6 15h52" stroke="#8a5a00" stroke-width="1.200" stroke-dasharray="3 3"/>' +
+      '<rect x="38" y="28" width="14" height="30" rx="1.500" fill="#d4a017" stroke="#8a5a00" stroke-width="1.500"/><path d="M45 28v30" stroke="#8a5a00" stroke-width="1.200"/></g>';
+    return {
+      back: '<circle cx="50" cy="50" r="58" fill="none" stroke="#e9c46a" stroke-width="2.4" stroke-dasharray="1 8" stroke-linecap="round"/>',
+      front: '<g transform="translate(66 -20) scale(.8)"><path d="M0 0a22 22 0 1 0 14 38a17 17 0 1 1 -14 -38z" fill="#ffe08a" stroke="#c9971c" stroke-width="2" stroke-linejoin="round"/></g>' + star(100, -6, 7, '#ffe08a'),
+      art: sv('0 0 240 130', crescent(60, 10, 1, '#ffe08a') + star(110, 24, 6, '#fff3b0') + star(26, 52, 5, '#fff3b0') + star(124, 86, 4, '#fff3b0') + '<g class="kaaba" transform="translate(120 4)">' + kaaba + '</g>', 'd kaaba', 'right:6px;bottom:-2px;width:200px;height:auto;'),
+      extra: ''
+    };
+  };
+
   /* ---------- เอฟเฟกต์ลอยทั่วจอ (เบาๆ ปิดได้) ---------- */
   var FXD = {
     songkran: { n: 16, ch: ['💧', '💧', '🫧'], cls: 'fall' },
@@ -348,7 +414,10 @@ var FEST = (function () {
     visakha: { n: 14, ch: ['🪷', '✨', '·', '🤍'], cls: 'rise' },
     lent: { n: 12, ch: ['🕯️', '✨', '·', '🪷'], cls: 'rise' },
     easter: { n: 16, ch: ['🥚', '🌷', '🐣', '·', '🌸'], cls: 'fall' },
-    labour: { n: 12, ch: ['⚙', '🔧', '★', '·'], cls: 'rise' }
+    labour: { n: 12, ch: ['⚙', '🔧', '★', '·'], cls: 'rise' },
+    ramadan: { n: 14, ch: ['🌙', '⭐', '✨', '·'], cls: 'rise' },
+    eidfitr: { n: 16, ch: ['🌙', '✨', '⭐', '·', '🕌'], cls: 'rise' },
+    eidadha: { n: 14, ch: ['🌙', '⭐', '✨', '·'], cls: 'rise' }
   };
   function fxHtml(id) {
     var d = FXD[id]; if (!d) return ''; var o = '';

@@ -224,10 +224,38 @@
 .fb-labour .gr.rv { animation-direction:reverse; animation-duration:6s; }
 @keyframes lbgear { to { transform:rotate(360deg); } }
 
+/* ---------- 🌙 ต้อนรับรอมฎอน: ฟ้ายามค่ำ พระจันทร์เสี้ยว โคมไฟแกว่ง ---------- */
+.fb-ramadan { background:radial-gradient(120% 150% at 85% 0%, #2a4f9a 0%, #14306b 45%, #081738 100%); color:#ffe9a8; }
+.fb-ramadan::before { content:""; position:absolute; inset:0; z-index:0; opacity:.5; background:radial-gradient(circle at 8px 8px,#fff 1px,transparent 1.6px) 0 0/46px 46px, radial-gradient(circle at 30px 28px,#ffe08a 1px,transparent 1.6px) 0 0/62px 62px; }
+.fb-ramadan .fb-word b { font-family:'Cinzel Decorative',Georgia,serif; font-weight:700; font-size:clamp(28px, 7.4vw, 38px); color:#ffe08a; text-shadow:0 0 12px rgba(255,224,138,.65), 0 3px 0 #0b1f4d; letter-spacing:.5px; }
+.fb-ramadan .fb-word i { font-family:'Cinzel Decorative',Georgia,serif; color:#bcd3ff; letter-spacing:2px; margin-top:6px; }
+.fb-ramadan .swg { transform-box:fill-box; transform-origin:50% 0; animation:rmsw 3.4s ease-in-out infinite alternate; }
+@keyframes rmsw { from { transform:rotate(-4deg); } to { transform:rotate(4deg); } }
+.fb-ramadan .tw, .fb-eidfitr .tw, .fb-eidadha .tw { transform-box:fill-box; transform-origin:center; animation:mstw 2.2s ease-in-out infinite; }
+@keyframes mstw { 50% { opacity:.35; transform:scale(.8); } }
+
+/* ---------- 🕌 วันอีดิลฟิตริ: เขียว-ขาว-ทอง มัสยิด พระจันทร์เสี้ยว ---------- */
+.fb-eidfitr { background:linear-gradient(135deg,#f3fff7,#c8f0d6 55%,#8fdcaa); color:#0b5c3a; }
+.fb-eidfitr::before { content:""; position:absolute; inset:0; z-index:0; opacity:.5; background:radial-gradient(circle at 10px 10px,#fff 3px,transparent 3.6px) 0 0/30px 30px; }
+.fb-eidfitr .fb-word b { font-family:'Lobster','Fredoka',cursive; font-weight:400; font-size:clamp(30px, 8vw, 42px); color:#0f7a4e; text-shadow:0 3px 0 #fff, 0 5px 0 #b6e6c7; }
+.fb-eidfitr .fb-word i { font-family:'Lobster','Fredoka',cursive; color:#a67c00; letter-spacing:1px; margin-top:4px; }
+.fb-eidfitr .mosque { animation:mfl 4s ease-in-out infinite; }
+@keyframes mfl { 50% { transform:translateY(-3px); } }
+
+/* ---------- 🕋 วันอีดิลอัฎฮา: เขียวอมฟ้า-ทอง กะอ์บะฮ์ พระจันทร์เสี้ยว ---------- */
+.fb-eidadha { background:radial-gradient(120% 150% at 88% 0%, #2a9d8f 0%, #14636a 48%, #0b2f33 100%); color:#ffe9b0; }
+.fb-eidadha::before { content:""; position:absolute; inset:0; z-index:0; opacity:.35; background:repeating-linear-gradient(45deg,transparent 0 14px,rgba(255,224,138,.35) 14px 15px), repeating-linear-gradient(-45deg,transparent 0 14px,rgba(255,224,138,.35) 14px 15px); }
+.fb-eidadha .fb-word b { font-family:'Playfair Display',Georgia,serif; font-style:italic; font-weight:700; font-size:clamp(30px, 8vw, 42px); color:#ffe9b0; text-shadow:0 2px 0 #0b2f33, 0 0 18px rgba(255,224,138,.55); }
+.fb-eidadha .fb-word i { font-family:'Playfair Display',Georgia,serif; font-style:italic; color:#bfe9e2; letter-spacing:1.5px; margin-top:4px; }
+
+
 :root[data-fest="visakha"] { --hdr:linear-gradient(120deg,#8a6a1a,#d9a521 55%,#fff0b3); }
 :root[data-fest="lent"] { --hdr:linear-gradient(120deg,#8a3d00,#e8710a 55%,#ffd166); }
 :root[data-fest="easter"] { --hdr:linear-gradient(120deg,#7b5cc4,#e0719a 55%,#8fd6a0); }
 :root[data-fest="labour"] { --hdr:linear-gradient(120deg,#1b1c1f,#3a3d44 55%,#c99a00); }
+:root[data-fest="ramadan"] { --hdr:linear-gradient(120deg,#081738,#1f4690 55%,#e9c46a); }
+:root[data-fest="eidfitr"] { --hdr:linear-gradient(120deg,#0b5c3a,#2e9d6b 55%,#f4d35e); }
+:root[data-fest="eidadha"] { --hdr:linear-gradient(120deg,#0b2f33,#14636a 55%,#d4a017); }
 
 /* ---------- เอฟเฟกต์ลอยทั่วจอ ---------- */
 #fx { position:fixed; inset:0; z-index:4; pointer-events:none; overflow:hidden; }
@@ -258,7 +286,7 @@
 @media (max-width:520px) {
   .fb { padding-right:14px; gap:12px; }
   .fb-songkran .gun, .fb-tax .desk, .fb-xmas .pine, .fb-halloween .ghost, .fb-loy .sky, .fb-newyear .fb-year, .fb-cny .cloud { display:none; }
-  .fb-visakha .cands, .fb-lent .candle, .fb-lent .glow, .fb-easter .eggs, .fb-labour .gears { display:none; }
+  .fb-ramadan .lanterns, .fb-eidfitr .mosque, .fb-eidadha .kaaba, .fb-visakha .cands, .fb-lent .candle, .fb-lent .glow, .fb-easter .eggs, .fb-labour .gears { display:none; }
   .fb-father .mug, .fb-father .rays, .fb-children .blocks, .fb-veg .bowl, .fb-mother .garl { display:none; }
   .fb-cny .lant.l1 { display:none; } .fb-cny .fb-fu { display:none; }
   .fb-tax::before { left:104px; }
@@ -278,7 +306,7 @@
 .fb-tax .fb-fx, .fb-valentine .fb-fx { background:rgba(0,0,0,.18); }
 
 /* หมวก/ของที่ยื่นเหนือโลโก้ต้องไม่ถูกตัดขอบ */
-.fb-newyear .fb-logo, .fb-xmas .fb-logo, .fb-halloween .fb-logo, .fb-valentine .fb-logo, .fb-children .fb-logo, .fb-veg .fb-logo, .fb-mother .fb-logo, .fb-father .fb-logo, .fb-visakha .fb-logo, .fb-lent .fb-logo, .fb-easter .fb-logo, .fb-labour .fb-logo { margin-top:16px; }
+.fb-newyear .fb-logo, .fb-xmas .fb-logo, .fb-halloween .fb-logo, .fb-valentine .fb-logo, .fb-children .fb-logo, .fb-veg .fb-logo, .fb-mother .fb-logo, .fb-father .fb-logo, .fb-visakha .fb-logo, .fb-lent .fb-logo, .fb-easter .fb-logo, .fb-labour .fb-logo, .fb-ramadan .fb-logo, .fb-eidfitr .fb-logo, .fb-eidadha .fb-logo { margin-top:16px; }
 .fb-children .fb-logo { margin-left:18px; }
 .fb-cny .fb-logo { margin-right:26px; }
 @media (max-width:520px) {
