@@ -412,12 +412,49 @@ function render() {
   if (!ADMIN_MODE && S.tab === 'car' && (S.sub === 'history' || S.sub === 'maint')) ensureHist();
 }
 
+// รูปที่แนบ: กดแล้วเปิดหน้าต่างเล็กแสดงรูปทันที (ไม่เด้งไปถามเปิดด้วยแอป/บัญชี Gmail) แตะรูปเล็กเพื่อดูภาพใหญ่เต็มจอ
+function driveId(u) { var m = /\/d\/([\w-]+)/.exec(u) || /[?&]id=([\w-]+)/.exec(u); return m ? m[1] : ''; }
+function photoSrc(id, w) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w; }
 function links(s) {
   if (!s) return '';
-  return '<div>' + String(s).split('\n').map(function (u, i) {
-    return /^https:\/\/(drive|docs)\.google\.com\//.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">รูป ' + (i + 1) + '</a> ' : '';
+  var urls = String(s).split('\n').filter(function (u) { return /^https:\/\/(drive|docs)\.google\.com\//.test(u); });
+  var ids = urls.map(driveId).join(',');
+  return '<div>' + urls.map(function (u, i) {
+    return '<a href="' + esc(u) + '" target="_blank" rel="noopener" class="imglink" data-photo="' + i + '" data-ids="' + esc(ids) + '" data-urls="' + esc(urls.join(' ')) + '">รูป ' + (i + 1) + '</a> ';
   }).join('') + '</div>';
 }
+function openPhoto(urls, i) {
+  var list = urls.map(function (u) { return { url: u, id: driveId(u) }; }), cur = list[i] || list[0];
+  $('#modal').style.display = 'block'; $('#modalClose').style.display = '';
+  var show = function (k) {
+    cur = list[k];
+    $('#modalBody').innerHTML = '<h2>รูปภาพ' + (list.length > 1 ? ' (' + (k + 1) + '/' + list.length + ')' : '') + '</h2>' +
+      (cur.id ? '<div class="pv-box"><img class="pv-img" alt="รูปที่แนบ" src="' + photoSrc(cur.id, 800) + '"><div class="pv-err hide">โหลดรูปไม่ได้ (อาจต้องเข้าบัญชี Google ที่มีสิทธิ์ดูรูป)</div></div><div class="mute" style="font-size:13px;text-align:center">แตะรูปเพื่อดูภาพใหญ่</div>' : '<div class="pv-err">ไม่พบรูป</div>') +
+      (list.length > 1 ? '<div class="pv-thumbs">' + list.map(function (x, j) { return '<button type="button" class="pv-t' + (j === k ? ' on' : '') + '" data-k="' + j + '"><img alt="" src="' + photoSrc(x.id, 160) + '"></button>'; }).join('') + '</div>' : '') +
+      '<a class="pv-open" href="' + esc(cur.url) + '" target="_blank" rel="noopener">เปิดใน Google Drive</a>';
+    var im = $('#modalBody .pv-img');
+    if (im) {
+      im.onerror = function () { im.parentNode.classList.add('bad'); $('#modalBody .pv-err').classList.remove('hide'); im.style.display = 'none'; };
+      im.onclick = function () { bigPhoto(cur.id, cur.url); };
+    }
+    $('#modalBody').querySelectorAll('.pv-t').forEach(function (b) { b.onclick = function () { show(Number(b.dataset.k)); }; });
+  };
+  show(i);
+}
+function bigPhoto(id, url) {
+  var v = document.createElement('div'); v.className = 'pv-full';
+  v.innerHTML = '<img alt="รูปที่แนบ" src="' + photoSrc(id, 2000) + '"><button type="button" aria-label="ปิด">✕</button><a href="' + esc(url) + '" target="_blank" rel="noopener">เปิดใน Drive</a>';
+  var close = function () { v.remove(); document.removeEventListener('keydown', esc_); };
+  var esc_ = function (e) { if (e.key === 'Escape') close(); };
+  v.onclick = function (e) { if (!e.target.closest('a')) close(); };
+  document.addEventListener('keydown', esc_);
+  document.body.appendChild(v);
+}
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a.imglink[data-photo]'); if (!a) return;
+  e.preventDefault();
+  openPhoto(a.dataset.urls.split(' '), Number(a.dataset.photo) || 0);
+});
 function imageField(label) {
   return '<label>' + esc(label || 'แนบรูป') + ' (ไม่เกิน 5 รูป)</label>' +
     '<input type="file" id="imgs" accept="image/*" multiple><div class="thumbs" id="thumbs"></div>';
