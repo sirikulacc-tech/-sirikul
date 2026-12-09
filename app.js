@@ -235,8 +235,8 @@ function shrinkLogo(file) {
     img.src = url;
   });
 }
-var PALETTES = [['emerald', 'มรกต', '#047857', '#34d399'], ['ocean', 'น้ำเงิน', '#1d4ed8', '#60a5fa'], ['violet', 'ม่วง', '#6d28d9', '#a78bfa'],
-  ['sunset', 'ส้ม', '#c2410c', '#fb923c'], ['rose', 'ชมพู', '#be185d', '#f472b6'], ['slate', 'เทาเข้ม', '#334155', '#94a3b8']];
+var PALETTES = [['emerald', 'มรกต', '#047857', '#34d399'], ['ocean', 'น้ำเงิน', '#0369a1', '#38bdf8'], ['violet', 'ม่วง', '#6d28d9', '#a78bfa'],
+  ['sunset', 'ส้ม', '#c2410c', '#fdba74'], ['rose', 'ชมพู', '#be123c', '#fb7185'], ['slate', 'เทาเข้ม', '#334155', '#a5b4c8']];
 function curPalette() { var p = document.documentElement.getAttribute('data-palette') || 'emerald'; return PALETTES.some(function (x) { return x[0] === p; }) ? p : 'emerald'; }
 function setPalette(id, save) {
   if (!PALETTES.some(function (x) { return x[0] === id; })) id = 'emerald';

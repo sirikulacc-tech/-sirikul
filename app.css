@@ -232,7 +232,7 @@
   .seg, .iconbtn { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.18); }
   .card { border-radius:18px; border-color:var(--line); }
   h2 { font-size:16.5px; letter-spacing:.1px; }
-  form button[type=submit], .ph .acts button:not(.ghost), button[data-act=install], button[data-act=runreport] { background:var(--grad); color:#fff; box-shadow:0 8px 18px -10px rgba(37,107,31,.75); }
+  form button[type=submit], .ph .acts button:not(.ghost), button[data-act=install], button[data-act=runreport] { background:var(--grad); color:#fff; box-shadow:0 8px 18px -10px color-mix(in srgb, var(--a1) 75%, transparent); }
   :root[data-theme="dark"] form button[type=submit], :root[data-theme="dark"] .ph .acts button:not(.ghost) { color:#08160a; }
   button.ghost { background:var(--pri-soft); color:var(--pri); }
   button.line { border-color:color-mix(in srgb, var(--pri) 55%, transparent); }
@@ -240,7 +240,7 @@
   /* เมนูหน้ารถ: ไอคอนในวงกลม */
   .menu button { border-radius:18px; padding:16px 8px 14px; gap:8px; }
   .menu .mi { width:46px; height:46px; border-radius:50%; background:var(--pri-soft); color:var(--pri); display:grid; place-items:center; }
-  .menu button.on { background:var(--grad); color:#fff; border-color:transparent; box-shadow:0 12px 24px -14px rgba(37,107,31,.9); }
+  .menu button.on { background:var(--grad); color:#fff; border-color:transparent; box-shadow:0 12px 24px -14px color-mix(in srgb, var(--a1) 90%, transparent); }
   .menu button.on .mi { background:rgba(255,255,255,.22); color:#fff; }
   .menu button.on .ic, .menu .mi .ic { color:inherit; }
   :root[data-theme="dark"] .menu button.on { color:#08160a; }
@@ -265,7 +265,7 @@
   .alert { border:1px solid color-mix(in srgb, currentColor 18%, transparent); }
   /* หน้าแอดมิน */
   .side { background:var(--card); }
-  .side button.on { background:var(--grad); color:#fff; box-shadow:0 10px 20px -14px rgba(37,107,31,.9); }
+  .side button.on { background:var(--grad); color:#fff; box-shadow:0 10px 20px -14px color-mix(in srgb, var(--a1) 90%, transparent); }
   :root[data-theme="dark"] .side button.on { color:#08160a; }
   .side-brand .lg { border-radius:50%; }
   .kpi { border-radius:18px; }
@@ -419,8 +419,8 @@
   .mlist { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
   .mrow { margin:0; width:100%; display:flex; align-items:center; gap:14px; text-align:left; padding:16px 16px; border-radius:18px; background:var(--card); color:var(--ink);
     border:1px solid var(--line); box-shadow:var(--shadow); font-weight:400; }
-  .mrow.primary { background:var(--grad); color:#fff; border-color:transparent; box-shadow:0 12px 24px -14px rgba(37,107,31,.9); }
-  :root[data-theme="dark"] .mrow.primary { color:#08160a; }
+  .mrow.primary { background:var(--grad); color:#fff; border-color:transparent; box-shadow:0 12px 24px -14px color-mix(in srgb, var(--a1) 90%, transparent); }
+  :root[data-theme="dark"] .mrow.primary { color:var(--on-pri); }
   .mr-ic { font-size:28px; width:40px; text-align:center; flex:none; }
   .mr-tx { flex:1; min-width:0; }
   .mr-tx b { display:block; font-size:18px; font-weight:800; }
@@ -720,23 +720,23 @@ body.admin .side button.on { color:#04503a; }
 /* ===== ชุดสีธีม (เลือกได้จากปุ่มจานสี) ===== */
 :root, :root[data-palette="emerald"] { --a0:#053d30; --a1:#047857; --a2:#10b981; --a3:#34d399; }
 :root[data-theme="dark"], :root[data-palette="emerald"][data-theme="dark"] { --a0:#04261d; --a1:#06513d; --a2:#0a7a5a; --a3:#10b981; }
-:root[data-palette="ocean"] { --bg:#f2f6fc; --ink:#0e1a2e; --mute:#5a6b85; --line:#e0e8f4; --input:#f8faff; --pri:#2563eb; --pri-2:#3b82f6; --on-pri:#ffffff; --pri-soft:#e3ecfd; --brand:#60a5fa; --brand-soft:#dbe7fd; --a0:#0b2a5b; --a1:#1d4ed8; --a2:#3b82f6; --a3:#60a5fa; }
-:root[data-palette="ocean"][data-theme="dark"] { --bg:#070d1a; --card:#0e1830; --ink:#e6eefc; --mute:#8a9bbb; --line:#1c2b4a; --input:#0a1226; --pri:#60a5fa; --pri-2:#3b82f6; --on-pri:#06122a; --pri-soft:#132850; --brand:#60a5fa; --brand-soft:#102244; --a0:#06122b; --a1:#0b2a5b; --a2:#1d4ed8; --a3:#3b82f6; }
-:root[data-palette="violet"] { --bg:#f6f4fc; --ink:#1a1030; --mute:#6a5f85; --line:#e8e2f5; --input:#faf8ff; --pri:#7c3aed; --pri-2:#8b5cf6; --on-pri:#ffffff; --pri-soft:#ece6fd; --brand:#a78bfa; --brand-soft:#e6defc; --a0:#2e1065; --a1:#6d28d9; --a2:#8b5cf6; --a3:#a78bfa; }
-:root[data-palette="violet"][data-theme="dark"] { --bg:#0d0a18; --card:#17122a; --ink:#ede8fb; --mute:#9a90b8; --line:#2a2347; --input:#110d20; --pri:#a78bfa; --pri-2:#8b5cf6; --on-pri:#12081f; --pri-soft:#241b45; --brand:#a78bfa; --brand-soft:#1e1740; --a0:#1a0b3d; --a1:#3b1a8a; --a2:#5b2fc4; --a3:#8b5cf6; }
-:root[data-palette="sunset"] { --bg:#fcf6f1; --ink:#2a160c; --mute:#86675a; --line:#f3e4d9; --input:#fffaf6; --pri:#ea580c; --pri-2:#f97316; --on-pri:#ffffff; --pri-soft:#ffe9da; --brand:#fb923c; --brand-soft:#ffe3cf; --a0:#7c2d12; --a1:#c2410c; --a2:#f97316; --a3:#fb923c; }
-:root[data-palette="sunset"][data-theme="dark"] { --bg:#140b06; --card:#21130b; --ink:#fbeee4; --mute:#b89a88; --line:#3a2416; --input:#1a0f08; --pri:#fb923c; --pri-2:#f97316; --on-pri:#1a0a02; --pri-soft:#3a2010; --brand:#fb923c; --brand-soft:#321b0d; --a0:#3a1405; --a1:#7c2d12; --a2:#c2410c; --a3:#f97316; }
-:root[data-palette="rose"] { --bg:#fcf4f7; --ink:#2a0f1b; --mute:#86596d; --line:#f5e1e9; --input:#fff8fb; --pri:#db2777; --pri-2:#ec4899; --on-pri:#ffffff; --pri-soft:#fde4ee; --brand:#f472b6; --brand-soft:#fcdcea; --a0:#831843; --a1:#be185d; --a2:#ec4899; --a3:#f472b6; }
-:root[data-palette="rose"][data-theme="dark"] { --bg:#14080d; --card:#220f18; --ink:#fbe9f0; --mute:#bb94a5; --line:#3b1b2a; --input:#1a0b12; --pri:#f472b6; --pri-2:#ec4899; --on-pri:#1f0613; --pri-soft:#3d1428; --brand:#f472b6; --brand-soft:#331122; --a0:#3d0a20; --a1:#831843; --a2:#be185d; --a3:#ec4899; }
-:root[data-palette="slate"] { --bg:#f4f6f8; --ink:#0f172a; --mute:#5b6676; --line:#e2e8f0; --input:#f8fafc; --pri:#334155; --pri-2:#475569; --on-pri:#ffffff; --pri-soft:#e5eaf1; --brand:#94a3b8; --brand-soft:#e2e8f0; --a0:#0f172a; --a1:#334155; --a2:#475569; --a3:#64748b; }
-:root[data-palette="slate"][data-theme="dark"] { --bg:#0a0e14; --card:#131a24; --ink:#e6ebf2; --mute:#94a0b3; --line:#232d3b; --input:#0e141c; --pri:#94a3b8; --pri-2:#64748b; --on-pri:#0a0e14; --pri-soft:#1d2633; --brand:#94a3b8; --brand-soft:#1a2230; --a0:#0a0e14; --a1:#1e293b; --a2:#334155; --a3:#64748b; }
+:root[data-palette="ocean"] { --bg:#f1f6fa; --ink:#0b1d2c; --mute:#566b7d; --line:#dde8f0; --input:#f7fbfd; --pri:#0369a1; --pri-2:#0284c7; --on-pri:#ffffff; --pri-soft:#e0f0fa; --brand:#38bdf8; --brand-soft:#d9eefb; --a0:#082f49; --a1:#075985; --a2:#0284c7; --a3:#38bdf8; }
+:root[data-palette="ocean"][data-theme="dark"] { --grad:linear-gradient(135deg,var(--a1) 0%,var(--a2) 100%); --bg:#06121b; --card:#0c1d2b; --ink:#e3f1fa; --mute:#86a2b6; --line:#17324a; --input:#08182a; --pri:#38bdf8; --pri-2:#0ea5e9; --on-pri:#04121d; --pri-soft:#0f3047; --brand:#38bdf8; --brand-soft:#0d2a3f; --a0:#04202f; --a1:#0a3f63; --a2:#0b6fa3; --a3:#38bdf8; }
+:root[data-palette="violet"] { --bg:#f6f4fb; --ink:#1b1233; --mute:#6b6285; --line:#e7e1f3; --input:#fbf9ff; --pri:#6d28d9; --pri-2:#7c3aed; --on-pri:#ffffff; --pri-soft:#ede7fb; --brand:#a78bfa; --brand-soft:#e8e0fb; --a0:#2e1065; --a1:#5b21b6; --a2:#7c3aed; --a3:#a78bfa; }
+:root[data-palette="violet"][data-theme="dark"] { --grad:linear-gradient(135deg,var(--a1) 0%,var(--a2) 100%); --bg:#0c0916; --card:#150f27; --ink:#ece7fa; --mute:#978db4; --line:#292145; --input:#100b1f; --pri:#b49bfb; --pri-2:#8b5cf6; --on-pri:#120a24; --pri-soft:#251b47; --brand:#b49bfb; --brand-soft:#1d1640; --a0:#190b3a; --a1:#35187f; --a2:#6a3fd3; --a3:#b49bfb; }
+:root[data-palette="sunset"] { --bg:#fbf6f1; --ink:#2b170d; --mute:#86695b; --line:#f1e3d8; --input:#fffaf5; --pri:#c2410c; --pri-2:#ea580c; --on-pri:#ffffff; --pri-soft:#fdebdd; --brand:#fdba74; --brand-soft:#fde8d4; --a0:#431407; --a1:#9a3412; --a2:#ea580c; --a3:#fdba74; }
+:root[data-palette="sunset"][data-theme="dark"] { --grad:linear-gradient(135deg,var(--a1) 0%,var(--a2) 100%); --bg:#120a06; --card:#1f130c; --ink:#fbeee4; --mute:#b69b8a; --line:#38241a; --input:#190f09; --pri:#fdba74; --pri-2:#fb923c; --on-pri:#1a0a02; --pri-soft:#37200f; --brand:#fdba74; --brand-soft:#301b0e; --a0:#2c1006; --a1:#6b2a0e; --a2:#c2570f; --a3:#fdba74; }
+:root[data-palette="rose"] { --bg:#fbf4f6; --ink:#2b0f1b; --mute:#865b6c; --line:#f3e1e7; --input:#fff8fa; --pri:#be123c; --pri-2:#e11d48; --on-pri:#ffffff; --pri-soft:#fde3ea; --brand:#fb7185; --brand-soft:#fcdce4; --a0:#4c0519; --a1:#9f1239; --a2:#e11d48; --a3:#fb7185; }
+:root[data-palette="rose"][data-theme="dark"] { --grad:linear-gradient(135deg,var(--a1) 0%,var(--a2) 100%); --bg:#12080c; --card:#200f17; --ink:#fbe9ef; --mute:#b9939f; --line:#3a1b28; --input:#190b11; --pri:#fda4af; --pri-2:#fb7185; --on-pri:#1f0610; --pri-soft:#3d1424; --brand:#fda4af; --brand-soft:#331120; --a0:#3b0716; --a1:#7f1230; --a2:#be1a47; --a3:#fda4af; }
+:root[data-palette="slate"] { --bg:#f3f5f8; --ink:#0f172a; --mute:#5b6676; --line:#e1e6ee; --input:#f8fafc; --pri:#334155; --pri-2:#475569; --on-pri:#ffffff; --pri-soft:#e6ebf2; --brand:#94a3b8; --brand-soft:#e2e8f0; --a0:#0f172a; --a1:#273449; --a2:#475569; --a3:#94a3b8; }
+:root[data-palette="slate"][data-theme="dark"] { --grad:linear-gradient(135deg,var(--a1) 0%,var(--a2) 100%); --bg:#090d13; --card:#121821; --ink:#e6ebf2; --mute:#93a0b3; --line:#222c3a; --input:#0d131b; --pri:#cbd5e1; --pri-2:#94a3b8; --on-pri:#0a0e14; --pri-soft:#1c2533; --brand:#cbd5e1; --brand-soft:#192130; --a0:#0a0e14; --a1:#1c2638; --a2:#3a4960; --a3:#a5b4c8; }
 
 /* ค่าที่คำนวณจากชุดสี (ต้องอยู่หลังสุด) */
-:root { --hdr:linear-gradient(120deg,var(--a0) 0%,var(--a1) 55%,var(--a2) 100%); --grad:linear-gradient(135deg,var(--a1) 0%,var(--a2) 100%);
+:root { --navbg:color-mix(in srgb,var(--card) 94%,transparent); --hdr:linear-gradient(120deg,var(--a0) 0%,var(--a1) 55%,var(--a2) 100%); --grad:linear-gradient(135deg,var(--a1) 0%,var(--a2) 100%);
   --page:radial-gradient(1100px 420px at 50% -160px,color-mix(in srgb,var(--brand) 22%,transparent) 0%,transparent 70%);
   --side:linear-gradient(185deg,var(--a0) 0%,var(--a1) 100%); --heroBg:radial-gradient(120% 160% at 100% 0%,color-mix(in srgb,var(--a3) 45%,transparent) 0%,transparent 55%),linear-gradient(135deg,var(--a0) 0%,var(--a1) 58%,var(--a2) 135%);
   --shadow:0 1px 2px color-mix(in srgb,var(--a0) 8%,transparent), 0 14px 30px -16px color-mix(in srgb,var(--a0) 32%,transparent); }
-:root[data-theme="dark"] { --hdr:linear-gradient(120deg,var(--a0) 0%,var(--a1) 55%,var(--a2) 100%); --grad:linear-gradient(135deg,var(--a2) 0%,var(--a3) 100%);
+:root[data-theme="dark"] { --navbg:color-mix(in srgb,var(--card) 94%,transparent); --hdr:linear-gradient(120deg,var(--a0) 0%,var(--a1) 55%,var(--a2) 100%); --grad:linear-gradient(135deg,var(--a2) 0%,var(--a3) 100%);
   --side:linear-gradient(185deg,var(--a0) 0%,color-mix(in srgb,var(--a1) 60%,#000) 100%); --heroBg:radial-gradient(120% 160% at 100% 0%,color-mix(in srgb,var(--a3) 28%,transparent) 0%,transparent 55%),linear-gradient(135deg,var(--a0) 0%,var(--a1) 100%);
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -14px rgba(0,0,0,.65); }
 body.admin .side, :root[data-theme="dark"] body.admin .side { background:var(--side) !important; }
@@ -1169,3 +1169,6 @@ svg.vi .tr { fill:#26302b; } svg.vi .rm { fill:#cfd8d3; }
 .qchips[data-field=purpose] .qchip, .qchips[data-field=dest] .qchip { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .qchip.hold { transform: scale(.94); border-color: var(--bad); color: var(--bad); }
 .qhint { font-size: 12.5px; color: var(--mute); margin: 4px 0 0; }
+
+/* โหมดมืดของธีมที่ไม่ใช่มรกต: ปุ่มหลักไล่สีเข้ม→กลาง ตัวอักษรขาว */
+:root[data-theme="dark"]:is([data-palette="ocean"],[data-palette="violet"],[data-palette="sunset"],[data-palette="rose"],[data-palette="slate"]) .mrow.primary { color:#fff; }
