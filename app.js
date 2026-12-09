@@ -646,19 +646,8 @@ function vKind(t) {
   if (/suv|mpv|อเนกประสงค์/i.test(t)) return 'suv';
   return 'sedan';
 }
-var VSVG = {
-  sedan: '<path d="M2 28v-5.5c0-1.3.8-2.2 2.1-2.5l5.2-1.2 8.5-1.5 5.8-5.6c1-.9 2.2-1.4 3.5-1.4h9.8c1.6 0 3 .6 4.2 1.6l6.4 5.6 7.2 1.6c1.8.4 3.1 1.9 3.1 3.700V28h-7a7 7 0 0 0-14 0H23a7 7 0 0 0-14 0z"/><path class="w" d="M24.2 13.2c.3-.3.7-.5 1.1-.5h3.8v5H18.5zM31.300 12.700h6.300c.6 0 1.1.2 1.5.6l5 4.4H31.300z"/><path class="w" d="M58.8 21.4h2.8c.7 0 1.2.5 1.2 1.2v.6h-4z"/>',
-  suv: '<path d="M3 29V20c0-2 1.2-3.2 3.4-3.7l6.6-1.7 3.6-5c.8-1 1.8-1.5 3-1.5h28.8c1.4 0 2.5.6 3.2 1.8l2.4 4.4c.6.5 1 1.3 1 2.3V29z"/><path class="w" d="M20.5 10.5h8v5.5H15zM31 10.5h12.5l3 5.5H31z"/>',
-  van: '<path d="M3 29V13c0-2.2 1.6-3.8 3.8-3.8h40.5c1.6 0 2.8.6 3.8 1.8l7.2 7.6c.8.8 1.2 1.8 1.2 3V29z"/><path class="w" d="M8 12.5h9v6H8zM19.5 12.5h9v6h-9zM31 12.5h10l6.2 6H31z"/>',
-  pickup: '<path d="M3 29v-6.5c0-1.8 1.2-3 3.2-3.5l7.3-1.8 5.2-6.5c.7-.9 1.6-1.2 2.6-1.2h13.4l4.6 9H61V29z"/><path class="w" d="M21.2 11.5h8.8v5.8H16.6zM32.5 11.5h4l3 5.8h-7z"/><path class="w" d="M42 19.5h18v2H42z"/>',
-  truck: '<path d="M3 29V20.5c0-1 .3-1.8.8-2.6l5-7.4C9.5 9.6 10.4 9 11.5 9H24v20z"/><path class="w" d="M8 12h12v6.5H5.6z"/><path d="M26.5 6h34c.8 0 1.5.7 1.5 1.5V29H26.5z"/>',
-  moto: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="27" r="6.5" stroke-width="2.8"/><circle cx="52" cy="27" r="6.5" stroke-width="2.8"/><path d="M51 22.5L44.5 12" stroke-width="2.6"/><path d="M12 27l16-5" stroke-width="2.6"/><path d="M43 10l-3.5-1.5" stroke-width="2.4"/></g><path d="M51 19L44 10.5 41 9.5l-1 2.5h-4c-3 0-5 .8-6.5 2.5L16 14.5 7 11.5l-.5 3L10 17.5l9 2.5 7 1.5 2 4.5h12l3-5.5z"/><path class="w" d="M43.5 11.3l2.8 3.3h-4.6z"/><circle cx="12" cy="27" r="2" class="rm"/><circle cx="52" cy="27" r="2" class="rm"/>'
-};
-function vIcon(t) {
-  var k = vKind(t), moto = k === 'moto';
-  return '<svg class="vi vi-' + k + '" viewBox="0 0 64 36" role="img" aria-label="' + esc(t || 'รถ') + '" fill="currentColor">' + VSVG[k] +
-    (moto ? '' : '<circle cx="16" cy="29" r="5.6" class="tr"/><circle cx="16" cy="29" r="2.3" class="rm"/><circle cx="48" cy="29" r="5.6" class="tr"/><circle cx="48" cy="29" r="2.3" class="rm"/>') + '</svg>';
-}
+var VEMOJI = { sedan: '🚗', suv: '🚙', van: '🚐', pickup: '🛻', truck: '🚚', moto: '🏍️' };
+function vIcon(t) { return VEMOJI[vKind(t)]; }
 function plateHtml(c, cls) {
   var pc = ['green', 'blue', 'red'].indexOf(c.plateColor) >= 0 ? ' pc-' + c.plateColor : '';
   return '<div class="plate' + (cls ? ' ' + cls : '') + pc + '"><div class="no">' + esc(c.plate) + '</div><div class="pv">' + esc(c.province || '') + '</div></div>';

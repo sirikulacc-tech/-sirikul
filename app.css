@@ -1112,16 +1112,9 @@ header.carhead .hx .hx-co:active { background:rgba(255,255,255,.22); }
 .xphoto .thumbs { margin-top:8px; }
 #fExpense.xform > button[type=submit] { margin-top:14px; }
 
-/* ===== ไอคอนประเภทรถแบบรูปด้านข้าง (แทนอีโมจิ) ===== */
-svg.vi { width:1.9em; height:1.07em; vertical-align:-.2em; color:var(--pri); flex:none; overflow:visible; }
-svg.vi .w { fill:var(--card); opacity:.92; }
-svg.vi .tr { fill:#26302b; } svg.vi .rm { fill:#cfd8d3; }
-:root[data-theme="dark"] svg.vi .tr { fill:#0a120e; }
-.cs-ic svg.vi, .cc-name .vic svg.vi, .mcell .vic svg.vi { width:1.9em; height:1.07em; vertical-align:middle; }
+/* ===== ขนาดกรอบอีโมจิประเภทรถ ===== */
 .cs-ic { font-size:24px; } .cc-name .vic { font-size:21px; } .mcell .vic, .carsbox .mcell .vic { font-size:16px; }
 .cs-ic { width:62px; } .cc-name .vic { width:52px; } .mcell .vic { width:44px; }
-.hchip.type svg.vi { width:1.7em; color:currentColor; }
-.hchip.type svg.vi .w { fill:rgba(255,255,255,.75); } .hchip.type svg.vi .tr { fill:#1a1f1c; }
 
 /* ===== จองรถ ===== */
 .xrow2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
