@@ -343,6 +343,33 @@ function showTripSummary() {
     row('เลขไมล์', km(r.odoStart) + ' → ' + km(r.odoEnd) + ' กม.') +
     (r.purpose || r.dest ? row('ไปที่', esc([r.purpose, r.dest].filter(Boolean).join(' · '))) : '') + '</div>';
 }
+// รายละเอียดการใช้รถรอบนั้น: กดที่รายการใน หน้าแรก / ประวัติการใช้งาน
+function tripById(id) {
+  var all = (S.allUsage || []).concat(S.usage || [], S.open || []);
+  for (var i = 0; i < all.length; i++) if (String(all[i].id) === String(id)) return all[i];
+  return null;
+}
+function showTripDetail(u) {
+  var open = u.status === 'open', cancelled = u.status === 'cancelled';
+  var ms = function (t) { var v = new Date(String(t).replace(' ', 'T') + '+07:00').getTime(); return isNaN(v) ? null : v; };
+  var a = ms(u.ts), b = u.returnTs ? ms(u.returnTs) : null;
+  var dur = a !== null && b !== null && !cancelled ? fmtDur((b - a) / 60000) : open && a !== null ? 'ผ่านมา ' + fmtDur((Date.now() - a) / 60000) : '-';
+  var dist = !open && !cancelled && u.odoEnd !== '' ? Number(u.odoEnd) - Number(u.odoStart) : null;
+  var row = function (k, v) { return v ? '<div class="kv"><span>' + k + '</span><span>' + v + '</span></div>' : ''; };
+  var st = open ? '<span class="badge">ยังไม่คืนรถ</span>' : cancelled ? '<span class="badge">ยกเลิก' + (u.returnName ? ' · ' + esc(u.returnName) : '') + '</span>' : '<span class="badge ok">คืนแล้ว</span>';
+  $('#modal').style.display = 'block'; $('#modalClose').style.display = ''; $('#modalClose').textContent = 'ปิด';
+  $('#modalBody').innerHTML = '<div class="tsum"><h2>รายละเอียดการใช้รถ</h2><div style="margin:-4px 0 8px">' + st + '</div>' +
+    '<div class="ts-big"><div><b>' + (dist === null ? '-' : km(dist)) + '</b><span>กิโลเมตร</span></div><div><b>' + dur + '</b><span>' + (open ? 'ระยะเวลาที่ใช้ไปแล้ว' : 'ระยะเวลาที่ใช้รถ') + '</span></div></div>' +
+    row('รถ', esc(u.plate)) + row('ผู้เบิก', esc(u.name)) + row('วัตถุประสงค์', esc(u.purpose)) + row('ปลายทาง', esc(u.dest)) +
+    row('เวลาเบิก', thTime(u.ts)) + (open || cancelled ? '' : row('เวลาคืน', u.returnTs ? thTime(u.returnTs) : '')) +
+    (!open && !cancelled && u.returnName && u.returnName !== u.name ? row('ผู้คืน', esc(u.returnName)) : '') +
+    row('เลขไมล์', km(u.odoStart) + (u.odoEnd !== '' && !cancelled ? ' → ' + km(u.odoEnd) + ' กม.' : ' กม.')) +
+    (u.images || u.returnImages ? '<div class="kv"><span>รูปที่แนบ</span><span>' + links(u.images) + links(u.returnImages) + '</span></div>' : '') + '</div>';
+}
+document.addEventListener('click', function (e) {
+  var r = e.target.closest && e.target.closest('[data-trip]'); if (!r || e.target.closest('a, button')) return;
+  var u = tripById(r.dataset.trip); if (u) showTripDetail(u);
+});
 function askConfirm(msg, okText, withReason, title, noText) {
   return new Promise(function (resolve) {
     $('#modal').style.display = 'block'; $('#modalClose').style.display = 'none';
@@ -425,7 +452,7 @@ function links(s) {
 }
 function openPhoto(urls, i) {
   var list = urls.map(function (u) { return { url: u, id: driveId(u) }; }), cur = list[i] || list[0];
-  $('#modal').style.display = 'block'; $('#modalClose').style.display = '';
+  $('#modal').style.display = 'block'; $('#modalClose').style.display = ''; $('#modalClose').textContent = 'ปิด';
   var show = function (k) {
     cur = list[k];
     $('#modalBody').innerHTML = '<h2>รูปภาพ' + (list.length > 1 ? ' (' + (k + 1) + '/' + list.length + ')' : '') + '</h2>' +
@@ -503,12 +530,12 @@ function viewHome() {
   }
   if (S.open.length) {
     h += '<div class="card"><h2>รถที่ถูกเบิกอยู่</h2>' + S.open.map(function (t) {
-      return '<div class="row"><b>' + esc(t.plate) + '</b> · ' + esc(t.name) + (overdue(t.ts) ? ' <span class="chip">' + overdue(t.ts) + '</span>' : '') + '<br><span class="mute">' + thTime(t.ts) + ' · ' + esc(t.purpose) + '</span></div>';
+      return '<div class="row tap" data-trip="' + esc(t.id) + '"><b>' + esc(t.plate) + '</b> · ' + esc(t.name) + (overdue(t.ts) ? ' <span class="chip">' + overdue(t.ts) + '</span>' : '') + '<br><span class="mute">' + thTime(t.ts) + ' · ' + esc(t.purpose) + '</span></div>';
     }).join('') + '</div>';
   }
   h += '<div class="card"><h2>การใช้รถล่าสุด</h2>' + (S.usage.length ? S.usage.map(function (u) {
     var km = u.status === 'open' ? 'ยังไม่คืนรถ' : u.status === 'cancelled' ? esc(u.returnName || 'ยกเลิก') : (u.odoEnd - u.odoStart) + ' กม.';
-    return '<div class="row"><b>' + esc(u.plate) + '</b> · ' + esc(u.name) + '<br>' + esc(u.purpose) +
+    return '<div class="row tap" data-trip="' + esc(u.id) + '"><b>' + esc(u.plate) + '</b> · ' + esc(u.name) + '<br>' + esc(u.purpose) +
       '<br><span class="mute">' + thTime(u.ts) + ' · ' + km + '</span>' + links(u.images) + links(u.returnImages) + '</div>';
   }).join('') : '<div class="mute">ยังไม่มีรายการ</div>') + '</div>';
   h += '<div class="card"><h2>ค่าใช้จ่ายล่าสุด</h2>' + (S.expenses.length ? S.expenses.map(function (e) {
@@ -823,7 +850,7 @@ function viewHistory(car) {
   if (!d) return '<div class="card center mute">กำลังโหลดประวัติ...</div>';
   return '<div class="card"><h2>ประวัติการใช้รถ 12 เดือนล่าสุด (' + d.usage.length + ' รายการ)</h2>' + (d.usage.length ? d.usage.map(function (u) {
     var km = u.status === 'open' ? '<span class="badge">ยังไม่คืนรถ</span>' : u.status === 'cancelled' ? '<span class="badge">' + esc(u.returnName || 'ยกเลิก') + '</span>' : (u.odoEnd - u.odoStart) + ' กม. · คืน ' + thTime(u.returnTs) + (u.returnName && u.returnName !== u.name ? ' โดย ' + esc(u.returnName) : '');
-    return '<div class="row"><b>' + esc(u.name) + '</b> · ' + thTime(u.ts) + '<br>ไปที่: ' + esc(u.purpose) + (u.dest ? ' · ' + esc(u.dest) : '') +
+    return '<div class="row tap" data-trip="' + esc(u.id) + '"><b>' + esc(u.name) + '</b> · ' + thTime(u.ts) + '<br>ไปที่: ' + esc(u.purpose) + (u.dest ? ' · ' + esc(u.dest) : '') +
       '<br><span class="mute">ไมล์ ' + esc(u.odoStart) + (u.odoEnd !== '' ? ' → ' + esc(u.odoEnd) : '') + ' · ' + km + '</span>' +
       links(u.images) + links(u.returnImages) + '</div>';
   }).join('') : '<div class="mute">ยังไม่มีประวัติการใช้</div>') + '</div>';
