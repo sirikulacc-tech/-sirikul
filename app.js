@@ -123,7 +123,7 @@ function retSteps(f) {
     if (n === 3) {
       var t = openTripOf(S.plate), v = Number(E['odoEnd'].value), iss = E['issue'].value.trim();
       put($('#rSum'), '<div><span class="mute">ไมล์หลังกลับ</span> <b>' + km(v) + ' กม.</b>' + (t ? ' <span class="mute">(เที่ยวนี้ ' + km(v - Number(t.odoStart)) + ' กม.)</span>' : '') + '</div>' +
-        '<div><span class="mute">ความผิดปกติ</span> <b>' + (iss ? esc(iss) : 'ไม่มี') + '</b></div>');
+        '<div><span class="mute">ความผิดปกติ</span> <b>' + (iss ? esc(iss) : 'ไม่มี') + '</b></div>' + (pendingImages.length ? '<div><span class="mute">รูปที่แนบ</span> <b>' + pendingImages.length + ' รูป</b></div>' : ''));
     }
     var h = f.querySelector('.rhead'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (n === 1) E['odoEnd'].focus({ preventScroll: true });
@@ -139,7 +139,7 @@ function retSteps(f) {
     var b = e.target.closest && e.target.closest('button'); if (!b) return;
     if (b.dataset.rnext === '1') next1();
     else if (b.dataset.rnext === '2') { if (!E['issue'].value.trim()) { E['issue'].focus(); toast('พิมพ์รายละเอียดสิ่งที่ผิดปกติก่อน', 'err'); return; } go(3); }
-    else if (b.dataset.rissue === 'no') { E['issue'].value = ''; $('#issueBox').classList.add('hide'); go(3); }
+    else if (b.dataset.rissue === 'no') { E['issue'].value = ''; pendingImages = []; var th = $('#thumbs'); if (th) th.innerHTML = ''; $('#issueBox').classList.add('hide'); go(3); }
     else if (b.dataset.rissue === 'yes') { $('#issueBox').classList.remove('hide'); b.classList.add('on'); E['issue'].focus(); }
     else if (b.dataset.rback) go(Number(b.dataset.rback));
   });
@@ -872,7 +872,7 @@ function viewTrip(car, t) {
       '<div class="qhint">ระบบจำที่เคยพิมพ์ไว้ให้ · กดค้างที่ปุ่มเพื่อลบ</div></div>' +
       '<div class="step hide" data-step="4"><label>ปลายทาง / เส้นทาง</label><div class="qchips" data-field="dest"></div><div class="qhint" id="destHint"></div>' +
       '<input name="dest" maxlength="120" placeholder="พิมพ์สถานที่ หรือเลือกจากรายการ">' +
-      imageField('ถ่ายรูปหน้าปัดไมล์/สภาพรถ (ถ้ามี)') + '<button type="submit">เบิกรถ</button></div></form>';
+      imageField('ถ่ายรูปเฉพาะถ้ารถมีรอยหรือปัญหาอยู่ก่อนใช้ (ไม่บังคับ)') + '<button type="submit">เบิกรถ</button></div></form>';
   }
   return '<form class="card" id="fReturn">' +
     '<div class="tripbox"><div><span class="mute">เบิกโดย</span> <b>' + esc(t.name) + '</b></div><div class="mute">' + thTime(t.ts) + ' · ไมล์ก่อน ' + km(t.odoStart) + '</div>' +
@@ -888,11 +888,13 @@ function viewTrip(car, t) {
     '<div class="rhelp">เช่น เสียงดัง ไฟเตือนขึ้น รอยขีดข่วน ช่วยให้ผู้ดูแลรถรู้และซ่อมได้ทัน</div>' +
     '<div class="rchoice"><button type="button" class="line" data-rissue="no">ไม่มีอะไรผิดปกติ</button><button type="button" class="line" data-rissue="yes">มีสิ่งผิดปกติ</button></div>' +
     '<div id="issueBox" class="hide"><label>พิมพ์รายละเอียดสิ่งที่ผิดปกติ <span class="req">*</span></label><textarea name="issue" rows="3" maxlength="300" placeholder="เช่น มีเสียงดังที่ล้อหน้า ไฟเตือนขึ้น รอยขีดข่วนที่ประตูขวา"></textarea>' +
+    imageField('ถ่ายรูปสิ่งที่ผิดปกติไว้เป็นหลักฐาน (ไม่บังคับ)') +
     '<button type="button" data-rnext="2">ถัดไป</button></div>' +
     '<button type="button" class="ghost rback" data-rback="1">← ย้อนกลับ</button></div>' +
-    '<div class="rstep hide" data-rstep="3"><div class="rq">ขั้นสุดท้าย: ถ่ายรูปหน้าปัด (ถ้ามี) แล้วกดคืนรถ</div>' +
+    '<div class="rstep hide" data-rstep="3"><div class="rq">ขั้นสุดท้าย: ตรวจข้อมูลแล้วกดคืนรถ</div>' +
+    '<div class="rhelp">ไม่ต้องถ่ายรูปเลขไมล์ พิมพ์เลขไมล์อย่างเดียวก็พอ</div>' +
     '<div class="rsum" id="rSum"></div>' +
-    imageField('ถ่ายรูปหน้าปัดไมล์ตอนคืน (ไม่บังคับ)') + '<button type="submit">ยืนยันคืนรถ</button>' +
+    '<button type="submit">ยืนยันคืนรถ</button>' +
     '<button type="button" class="ghost rback" data-rback="2">← ย้อนกลับ</button></div></form>';
 }
 
