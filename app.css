@@ -720,18 +720,8 @@ body.admin .side button.on { color:#04503a; }
 .plate.pc-green { --pc:#0b7a35; }
 
 /* ===== ชุดสีธีม (เลือกได้จากปุ่มจานสี) ===== */
-:root, :root[data-palette="emerald"] { --a0:#053d30; --a1:#047857; --a2:#10b981; --a3:#34d399; }
-:root[data-theme="dark"], :root[data-palette="emerald"][data-theme="dark"] { --a0:#04261d; --a1:#06513d; --a2:#0a7a5a; --a3:#10b981; }
-:root[data-palette="ocean"] { --bg:#f1f6fa; --ink:#0b1d2c; --mute:#566b7d; --line:#dde8f0; --input:#f7fbfd; --pri:#0369a1; --pri-2:#0ea5e9; --on-pri:#ffffff; --pri-soft:#e0f0fa; --brand:#38bdf8; --brand-soft:#d9eefb; --a0:#0c4a6e; --a1:#0369a1; --a2:#0ea5e9; --a3:#7dd3fc; }
-:root[data-palette="ocean"][data-theme="dark"] { --bg:#0a1826; --card:#12263a; --ink:#e3f1fa; --mute:#86a2b6; --line:#1f3d5a; --input:#0c1c2e; --pri:#38bdf8; --pri-2:#0ea5e9; --on-pri:#04121d; --pri-soft:#0f3047; --brand:#38bdf8; --brand-soft:#0d2a3f; --a0:#062a44; --a1:#0a4f7e; --a2:#0e7fc0; --a3:#38bdf8; --grad:linear-gradient(135deg,#0ea5e9 0%,#7dd3fc 100%); }
-:root[data-palette="violet"] { --bg:#f6f4fb; --ink:#1b1233; --mute:#6b6285; --line:#e7e1f3; --input:#fbf9ff; --pri:#7c3aed; --pri-2:#8b5cf6; --on-pri:#ffffff; --pri-soft:#ede7fb; --brand:#a78bfa; --brand-soft:#e8e0fb; --a0:#4c1d95; --a1:#7c3aed; --a2:#8b5cf6; --a3:#c4b5fd; }
-:root[data-palette="violet"][data-theme="dark"] { --bg:#110d20; --card:#1c1535; --ink:#ece7fa; --mute:#978db4; --line:#31265a; --input:#150f28; --pri:#b49bfb; --pri-2:#8b5cf6; --on-pri:#120a24; --pri-soft:#251b47; --brand:#b49bfb; --brand-soft:#1d1640; --a0:#2a1160; --a1:#4c24a8; --a2:#7c4ddb; --a3:#a78bfa; --grad:linear-gradient(135deg,#8b5cf6 0%,#c4b5fd 100%); }
-:root[data-palette="sunset"] { --bg:#fbf6f1; --ink:#2b170d; --mute:#86695b; --line:#f1e3d8; --input:#fffaf5; --pri:#ea580c; --pri-2:#f97316; --on-pri:#ffffff; --pri-soft:#fdebdd; --brand:#fdba74; --brand-soft:#fde8d4; --a0:#7c2d12; --a1:#ea580c; --a2:#f97316; --a3:#fdba74; }
-:root[data-palette="sunset"][data-theme="dark"] { --bg:#1a0f08; --card:#2a1a10; --ink:#fbeee4; --mute:#b69b8a; --line:#47291a; --input:#21130b; --pri:#fdba74; --pri-2:#fb923c; --on-pri:#1a0a02; --pri-soft:#37200f; --brand:#fdba74; --brand-soft:#301b0e; --a0:#5a1d08; --a1:#a8400f; --a2:#e8710f; --a3:#fdba74; --grad:linear-gradient(135deg,#f97316 0%,#fdba74 100%); }
-:root[data-palette="rose"] { --bg:#fbf4f6; --ink:#2b0f1b; --mute:#865b6c; --line:#f3e1e7; --input:#fff8fa; --pri:#e11d48; --pri-2:#f43f5e; --on-pri:#ffffff; --pri-soft:#fde3ea; --brand:#fb7185; --brand-soft:#fcdce4; --a0:#881337; --a1:#e11d48; --a2:#f43f5e; --a3:#fda4af; }
-:root[data-palette="rose"][data-theme="dark"] { --bg:#190c12; --card:#2a1520; --ink:#fbe9ef; --mute:#b9939f; --line:#4a2336; --input:#20101a; --pri:#fda4af; --pri-2:#fb7185; --on-pri:#1f0610; --pri-soft:#3d1424; --brand:#fda4af; --brand-soft:#331120; --a0:#5c0a24; --a1:#a3123f; --a2:#e11d63; --a3:#fda4af; --grad:linear-gradient(135deg,#f43f5e 0%,#fda4af 100%); }
-:root[data-palette="slate"] { --bg:#f3f5f8; --ink:#0f172a; --mute:#5b6676; --line:#e1e6ee; --input:#f8fafc; --pri:#475569; --pri-2:#64748b; --on-pri:#ffffff; --pri-soft:#e6ebf2; --brand:#94a3b8; --brand-soft:#e2e8f0; --a0:#1e293b; --a1:#475569; --a2:#64748b; --a3:#cbd5e1; }
-:root[data-palette="slate"][data-theme="dark"] { --bg:#0e131b; --card:#18202c; --ink:#e6ebf2; --mute:#93a0b3; --line:#2a3546; --input:#121923; --pri:#cbd5e1; --pri-2:#94a3b8; --on-pri:#0a0e14; --pri-soft:#1c2533; --brand:#cbd5e1; --brand-soft:#192130; --a0:#111827; --a1:#2b3a52; --a2:#4f6282; --a3:#a5b4c8; --grad:linear-gradient(135deg,#64748b 0%,#cbd5e1 100%); }
+:root { --a0:#053d30; --a1:#047857; --a2:#10b981; --a3:#34d399; }
+:root[data-theme="dark"] { --a0:#04261d; --a1:#06513d; --a2:#0a7a5a; --a3:#10b981; }
 
 /* ค่าที่คำนวณจากชุดสี (ต้องอยู่หลังสุด) */
 :root { --navbg:color-mix(in srgb,var(--card) 94%,transparent); --hdr:linear-gradient(120deg,var(--a0) 0%,var(--a1) 55%,var(--a2) 100%); --grad:linear-gradient(135deg,var(--a1) 0%,var(--a2) 100%);
@@ -753,21 +743,12 @@ body.admin .side button.on { color:var(--a1); }
 .ok-dot { background:var(--ok); }
 
 /* ปุ่มเลือกธีม */
-.palpop { position:fixed; top:62px; right:12px; z-index:60; width:288px; max-width:calc(100vw - 24px); background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:18px; padding:14px; box-shadow:0 24px 48px -16px rgba(0,0,0,.45); animation:up .18s ease both; }
-body:not(.admin) .palpop { top:56px; }
-.pp-h { font-weight:800; font-size:15px; margin:0 2px 10px; }
-.pp-g { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.pp-g button { margin:0; width:auto; display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:12px; background:var(--input); color:var(--ink); border:1.5px solid var(--line); font-size:13.5px; font-weight:700; text-align:left; box-shadow:none; }
-.pp-g button i { width:26px; height:26px; flex:none; border-radius:50%; box-shadow:inset 0 0 0 2px rgba(255,255,255,.55); }
-.pp-g button.on { border-color:var(--pri); background:var(--pri-soft); }
-.pp-g button.on span::after { content:" ✓"; color:var(--pri); }
-.pp-f { margin:10px 2px 0; font-size:12px; color:var(--mute); }
 
 /* ===== ฟอนต์ใหม่: IBM Plex Sans Thai (เนื้อหา) + Prompt (หัวข้อ/ชื่อแบรนด์) ===== */
 :root { --f-body:"IBM Plex Sans Thai","Sarabun","Noto Sans Thai",system-ui,sans-serif; --f-head:"Prompt","IBM Plex Sans Thai","Sarabun",sans-serif; }
 body, input, select, textarea, button { font-family:var(--f-body); }
 body { letter-spacing:.005em; }
-h1, h2, h3, .ph h1, .htitle, .hello b, .cs-name b, .hero-t b, .side-brand b, .kpi .v, .mrow b, .sp-title, .foot b, .pp-h, .qco, .abar b, .tile b, .ch-h h2 {
+h1, h2, h3, .ph h1, .htitle, .hello b, .cs-name b, .hero-t b, .side-brand b, .kpi .v, .mrow b, .sp-title, .foot b, .qco, .abar b, .tile b, .ch-h h2 {
   font-family:var(--f-head) !important; letter-spacing:0; }
 .hello .co, .side-brand b, .foot b, .qco, .hero-t small { font-family:var(--f-head) !important; font-weight:600; letter-spacing:.2px; }
 .hello .co { font-size:15px; }
@@ -1239,3 +1220,10 @@ header.carhead .hx .hx-co:active { background:rgba(255,255,255,.22); }
 .tchip { margin:0; min-height:52px; padding:10px; font-size:16px; font-weight:700; background:var(--pri-soft); color:var(--pri); border:1.5px solid color-mix(in srgb, var(--pri) 30%, transparent); box-shadow:none; }
 .tchip:active { background:var(--pri); color:var(--on-pri); }
 #fExpense .rstep.hide { display:none; }
+
+/* ===== ไอคอนรถการ์ตูน (สัญลักษณ์ใน index.html) ===== */
+svg.vi { width:1.45em; height:1.2em; vertical-align:-.28em; flex:none; overflow:visible; }
+.cs-ic svg.vi { width:42px; height:35px; vertical-align:middle; }
+.cc-name .vic svg.vi { width:36px; height:30px; vertical-align:middle; }
+.mcell .vic svg.vi, .carsbox .mcell .vic svg.vi { width:30px; height:25px; vertical-align:middle; }
+.hchip.type svg.vi { width:1.6em; height:1.35em; }
