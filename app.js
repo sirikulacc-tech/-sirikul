@@ -87,7 +87,7 @@ function licStatusHtml(d) {
   if (n === null) { st = 'na'; title = 'ใบขับขี่'; big = 'ยังไม่มีวันหมดอายุ'; sub = 'ยังไม่เคยบันทึกวันหมดอายุใบขับขี่ของคุณ'; btn = '<button type="button" class="usebtn" data-act="editlic">+ กรอกวันหมดอายุ</button>'; }
   else if (n < 0) { st = 'bad'; title = 'ใบขับขี่หมดอายุแล้ว'; big = 'เกิน ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); note = 'ไม่ควรขับรถจนกว่าจะต่ออายุ'; btn = '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button>'; }
   else if (n <= 30) { st = 'warn'; title = 'ใบขับขี่ใกล้หมดอายุ'; big = n === 0 ? 'หมดอายุวันนี้' : 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); note = 'อย่าลืมไปต่อใบขับขี่'; btn = '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button>'; }
-  else { st = 'ok'; title = 'ใบขับขี่ใช้ได้'; big = 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); }
+  else { st = 'ok'; title = 'ใบขับขี่ใช้ได้'; big = 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); btn = '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button>'; }
   var name = $('#fCheckout') && $('#fCheckout').elements['name'] ? $('#fCheckout').elements['name'].value.trim() : '';
   return '<div class="lcs ' + st + '"><div class="lcs-ic">' + ic(st === 'ok' ? 'idcard' : 'idcard', 24) + '</div><div class="lcs-b">' +
     '<div class="lcs-t">' + title + (name ? ' <span>· ' + esc(name) + '</span>' : '') + '</div><div class="lcs-n">' + big + '</div><div class="lcs-s">' + sub + '</div>' +
@@ -341,12 +341,12 @@ function showTripSummary() {
     row('เลขไมล์', km(r.odoStart) + ' → ' + km(r.odoEnd) + ' กม.') +
     (r.purpose || r.dest ? row('ไปที่', esc([r.purpose, r.dest].filter(Boolean).join(' · '))) : '') + '</div>';
 }
-function askConfirm(msg, okText, withReason) {
+function askConfirm(msg, okText, withReason, title, noText) {
   return new Promise(function (resolve) {
     $('#modal').style.display = 'block'; $('#modalClose').style.display = 'none';
-    $('#modalBody').innerHTML = '<h2>ตรวจสอบอีกครั้ง</h2><div style="white-space:pre-line">' + esc(msg) + '</div>' +
+    $('#modalBody').innerHTML = '<h2>' + esc(title || 'ตรวจสอบอีกครั้ง') + '</h2><div style="white-space:pre-line">' + esc(msg) + '</div>' +
       (withReason ? '<label>เหตุผล</label><input id="mReason" maxlength="150" placeholder="เช่น กดเบิกผิดคัน">' : '') +
-      '<button id="mOk">' + esc(okText || 'ยืนยัน') + '</button><button class="ghost" id="mNo">' + (withReason ? 'ยกเลิก' : 'กลับไปแก้') + '</button>';
+      '<button id="mOk">' + esc(okText || 'ยืนยัน') + '</button><button class="ghost" id="mNo">' + esc(noText || (withReason ? 'ยกเลิก' : 'กลับไปแก้')) + '</button>';
     var done = function (v) { $('#modal').style.display = 'none'; $('#modalClose').style.display = ''; resolve(v); };
     $('#mOk').onclick = function () {
       if (!withReason) return done(true);
@@ -615,7 +615,7 @@ function subPage(car, t) {
   var body = S.sub === 'trip' ? viewTrip(car, t) : S.sub === 'newdriver' ? viewNewDriver() : S.sub === 'history' ? viewHistory(car) : S.sub === 'info' ? viewInfo(car) : S.sub === 'resv' ? viewResv(car) : viewMaint(car);
   var anim = S.lastSheet === S.sub ? '' : ' slidein'; S.lastSheet = S.sub;
   return '<div class="subpage' + anim + '">' + (S.sub === 'newdriver' ? '<button class="backlink" data-act="sub" data-s="trip">← กลับไปเบิกรถ</button>' : '<button class="backlink" data-act="closesheet">← กลับเมนูรถ</button>') +
-    '<h2 class="sp-title">' + title + '</h2>' + body + '<div class="swipe-hint">ปัดขวาเพื่อย้อนกลับ</div></div>';
+    '<h2 class="sp-title">' + title + '</h2>' + (S.sub === 'history' ? swipeDots(car) : '') + body + '<div class="swipe-hint">ปัดขวาเพื่อย้อนกลับ</div></div>';
 }
 function openSheet(k) {
   S.sub = k; S.mopen = false; S.mdef = '';
@@ -662,7 +662,7 @@ function switchCar(dir) {
 (function () {
   var sx = 0, sy = 0, st = 0, on = false;
   document.addEventListener('touchstart', function (e) {
-    on = !ADMIN_MODE && S.tab === 'car' && !S.sub && e.touches.length === 1 && !!e.target.closest('#hLeft') && S.cars.length > 1;
+    on = !ADMIN_MODE && S.tab === 'car' && (!S.sub || S.sub === 'history') && e.touches.length === 1 && !!e.target.closest('#hLeft') && S.cars.length > 1;
     if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
@@ -681,6 +681,23 @@ function topValues(list, max) {
   return Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, max);
 }
 function uniq(a) { var seen = {}; return a.filter(function (v) { v = String(v || '').trim(); if (!v || seen[v]) return false; seen[v] = 1; return true; }); }
+// วัตถุประสงค์ที่จำไว้ในเครื่อง (localStorage 'purposes') + ที่ใช้บ่อยในระบบ + ค่าเริ่มต้น หักที่ผู้ใช้กดค้างลบไว้ (localStorage 'purposesHide')
+function lsList(k) { try { var a = JSON.parse(sget('localStorage', k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function purposeList() {
+  var hide = lsList('purposesHide');
+  return uniq(lsList('purposes').concat(topValues(S.allUsage.map(function (u) { return u.purpose; }), 6), DEFAULT_PURPOSES))
+    .filter(function (v) { return hide.indexOf(v) < 0; }).slice(0, 12);
+}
+function rememberPurpose(p) {
+  p = String(p || '').trim(); if (!p) return;
+  sset('localStorage', 'purposes', JSON.stringify([p].concat(lsList('purposes').filter(function (v) { return v !== p; })).slice(0, 12)));
+  sset('localStorage', 'purposesHide', JSON.stringify(lsList('purposesHide').filter(function (v) { return v !== p; })));
+}
+function forgetPurpose(p) {
+  sset('localStorage', 'purposes', JSON.stringify(lsList('purposes').filter(function (v) { return v !== p; })));
+  var h = lsList('purposesHide'); if (h.indexOf(p) < 0) h.push(p);
+  sset('localStorage', 'purposesHide', JSON.stringify(h.slice(-60)));
+}
 function chips(field, values) {
   return values.length ? '<div class="qchips" data-field="' + field + '">' + values.map(function (v) { return '<button type="button" class="qchip" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>' : '';
 }
@@ -697,7 +714,7 @@ function viewTrip(car, t) {
   if (!t && !bookable(car)) return '<div class="card"><h2>' + (carMode(car) === 'exec' ? 'รถกรรมการ' : 'ไม่ต้องเบิก') + '</h2><div class="mute">' + (carMode(car) === 'exec' ? 'รถคันนี้เป็นรถกรรมการ ไม่เปิดให้เบิกผ่านระบบนี้' : 'รถคันนี้ไม่ต้องเบิกผ่านระบบ') + '</div></div>';
   if (!t) {
     var names = uniq([S.name].concat(Object.keys(S.profiles), topValues(S.allUsage.map(function (u) { return u.name; }), 6))).slice(0, 6);
-    var purposes = uniq(topValues(S.allUsage.map(function (u) { return u.purpose; }), 6).concat(DEFAULT_PURPOSES)).slice(0, 8);
+    var purposes = purposeList();
     var dests = topValues(S.allUsage.map(function (u) { return u.dest; }), 8);
     var last = car.lastOdo;
     // ทำทีละขั้น: ยังไม่เลือกชื่อคนขับ ขั้นต่อไปจะยังไม่ขึ้น (ดู updateSteps)
@@ -711,7 +728,8 @@ function viewTrip(car, t) {
       '<input name="odoStart" type="number" inputmode="numeric" min="0" required value="' + (last !== '' ? esc(last) : '') + '" onfocus="this.select()" placeholder="พิมพ์เลขไมล์ที่เห็นบนหน้าปัด">' +
       (last !== '' ? '<div class="mute" style="font-size:13px;margin-top:5px">ดึงจากเลขไมล์ล่าสุดในระบบ (' + km(last) + ' กม.) ถ้าไม่ตรงกับหน้าปัดรถ ให้แก้เป็นเลขที่เห็น</div>' : '<div class="mute" style="font-size:13px;margin-top:5px">รถคันนี้ยังไม่มีเลขไมล์ในระบบ ให้พิมพ์เลขที่เห็นบนหน้าปัดรถ</div>') + '</div>' +
       '<div class="step hide" data-step="3"><label>วัตถุประสงค์การใช้รถ <span class="req">*</span></label>' + chips('purpose', purposes) +
-      '<input name="purpose" maxlength="200" required placeholder="แตะเลือกด้านบน หรือพิมพ์เอง"></div>' +
+      '<input name="purpose" maxlength="200" required placeholder="แตะเลือกด้านบน หรือพิมพ์เอง">' +
+      '<div class="qhint">ระบบจำที่เคยพิมพ์ไว้ให้ · กดค้างที่ปุ่มเพื่อลบ</div></div>' +
       '<div class="step hide" data-step="4"><label>ปลายทาง / เส้นทาง</label>' + chips('dest', dests) +
       '<input name="dest" maxlength="120" placeholder="พิมพ์สถานที่ หรือเลือกจากรายการ">' +
       imageField('ถ่ายรูปหน้าปัดไมล์/สภาพรถ (ถ้ามี)') + '<button type="submit">เบิกรถ</button></div></form>';
@@ -2028,6 +2046,26 @@ function bindForms() {
     });
     updateDriverUI();
   }
+  document.querySelectorAll('.qchips[data-field=purpose]').forEach(function (g) {
+    // กดค้างที่วัตถุประสงค์เพื่อลบ (ถามยืนยันก่อน) ลบแล้วหายไปจากรายการในเครื่องนี้
+    var tm = 0, held = false, sx = 0, sy = 0;
+    var cancel = function () { clearTimeout(tm); };
+    g.addEventListener('pointerdown', function (e) {
+      var c = e.target.closest('.qchip'); if (!c) return;
+      held = false; sx = e.clientX; sy = e.clientY; clearTimeout(tm);
+      tm = setTimeout(function () {
+        held = true; c.classList.add('hold'); if (navigator.vibrate) { try { navigator.vibrate(30); } catch (x) {} }
+        askConfirm('ลบ "' + c.dataset.v + '" ออกจากรายการวัตถุประสงค์?\n(ไม่กระทบประวัติการใช้รถที่บันทึกไว้แล้ว)', 'ลบ', false, 'ลบวัตถุประสงค์', 'ยกเลิก').then(function (ok) {
+          c.classList.remove('hold');
+          if (ok) { forgetPurpose(c.dataset.v); c.remove(); toast('ลบแล้ว', 'ok'); }
+        });
+      }, 600);
+    });
+    g.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) cancel(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { g.addEventListener(ev, cancel); });
+    g.addEventListener('contextmenu', function (e) { if (e.target.closest('.qchip')) e.preventDefault(); });
+    g.addEventListener('click', function (e) { if (held) { held = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  });
   document.querySelectorAll('.qchips').forEach(function (g) {
     g.addEventListener('click', function (e) {
       var c = e.target.closest('.qchip'); if (!c) return;
@@ -2335,7 +2373,7 @@ function hook(sel, action, build, okMsg, after, check) {
       var pl = build(d), res = await call(action, pl), fast = applyLocal(action, pl, res);
       if (d.name) { S.name = d.name.trim(); sset('localStorage', 'driverName', S.name); }
       if (d.name && d.phone && d.licenseExp) saveProfile(S.name, d.phone.trim(), d.licenseExp);
-      if (action === 'checkout') { S.forceExtra = false; S.drvLic = {}; }
+      if (action === 'checkout') { S.forceExtra = false; S.drvLic = {}; rememberPurpose(d.purpose); }
       toast(okMsg || 'บันทึกเรียบร้อย', 'ok');
       after();
       if (fast) { render(); window.scrollTo(0, 0); refreshBg(); } // แสดงผลทันที แล้วค่อยโหลดข้อมูลจริงเบื้องหลัง ไม่ให้ผู้ใช้รอ
