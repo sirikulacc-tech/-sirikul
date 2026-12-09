@@ -40,8 +40,8 @@ function sset(store, k, v) { try { v ? window[store].setItem(k, v) : window[stor
 function isAdmin() { return !S.pinRequired || !!S.pin; }
 function showWho() { /* แถบด้านบนแสดงตามหน้า (ดู headerLeft) */ }
 function profile(n) { return S.profiles[n] || {}; }
-function saveProfile(n, phone, lic) {
-  S.profiles[n] = { phone: phone, lic: lic };
+function saveProfile(n, lic) {
+  S.profiles[n] = { lic: lic };
   sset('localStorage', 'driverProfiles', JSON.stringify(S.profiles));
 }
 function licNote(d) {
@@ -52,12 +52,11 @@ function licNote(d) {
   if (n <= 30) return '<span class="cd-warn">ใบขับขี่จะหมดอายุในอีก ' + ymdSpan(d) + ' อย่าลืมต่ออายุ</span>';
   return '<span class="cd-ok">ใบขับขี่ใช้ได้อีก ' + ymdSpan(d) + '</span>';
 }
-// ช่องเบอร์โทร/ใบขับขี่ ซ่อนไว้ จะเด้งขึ้นเมื่อพิมพ์ชื่อที่ยังไม่มีในระบบ หรือกด "แก้ไขวันหมดอายุ"
+// ช่องวันหมดอายุใบขับขี่ ซ่อนไว้ จะเด้งขึ้นเมื่อพิมพ์ชื่อที่ยังไม่มีในระบบ หรือกด "แก้ไขวันหมดอายุ"
 function driverFields() {
   var pf = profile(S.name);
   return '<div id="drvNote" class="drv-note"></div><div id="licCard"></div>' +
-    '<div id="drvExtra" class="drv-extra hide"><div class="drv-new" id="drvExtraTitle">ชื่อใหม่ กรุณากรอกเบอร์โทรและวันหมดอายุใบขับขี่ (กรอกครั้งเดียว)</div>' +
-    '<div id="phoneRow"><label>เบอร์โทร</label><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="12" value="' + esc(pf.phone || '') + '" placeholder="เช่น 0812345678"></div>' +
+    '<div id="drvExtra" class="drv-extra hide"><div class="drv-new" id="drvExtraTitle">ชื่อใหม่ กรุณากรอกวันหมดอายุใบขับขี่ (กรอกครั้งเดียว)</div>' +
     '<label>ใบขับขี่หมดอายุ</label><input name="licenseExp" type="date" value="' + esc(pf.lic || '') + '"></div>' +
     '<div id="licNote" style="font-size:13.5px;margin-top:6px"></div>';
 }
@@ -66,9 +65,7 @@ function isKnownDriver(n) { return S.known.indexOf(String(n || '').trim()) >= 0;
 function showDriverExtra(mode) {
   var x = $('#drvExtra'); if (!x) return;
   x.classList.toggle('hide', !mode); x.dataset.mode = mode || '';
-  $('#phoneRow').classList.toggle('hide', mode === 'lic');
-  $('#drvExtraTitle').textContent = mode === 'lic' ? 'แก้ไขวันหมดอายุใบขับขี่' : 'ชื่อใหม่ กรุณากรอกเบอร์โทรและวันหมดอายุใบขับขี่ (กรอกครั้งเดียว)';
-  x.querySelector('input[name=phone]').required = mode === 'new';
+  $('#drvExtraTitle').textContent = mode === 'lic' ? 'แก้ไขวันหมดอายุใบขับขี่' : 'ชื่อใหม่ กรุณากรอกวันหมดอายุใบขับขี่ (กรอกครั้งเดียว)';
   x.querySelector('input[name=licenseExp]').required = !!mode;
 }
 var TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -139,10 +136,10 @@ function updateDriverUI_() {
       var cur = $('#fCheckout'); if (cur && cur.elements['name'].value.trim() === n) paint();
     }).catch(function () { put($('#licCard'), ''); /* เช็กไม่ได้ก็เบิกต่อได้ */ }); }
   } else {
-    // ชื่อใหม่: ต้องเพิ่มชื่อ เบอร์โทร และวันหมดอายุใบขับขี่ที่หน้า "เพิ่มชื่อคนขับ" ก่อน แล้วค่อยเบิกรถต่อ
+    // ชื่อใหม่: ต้องเพิ่มชื่อและวันหมดอายุใบขับขี่ที่หน้า "เพิ่มชื่อคนขับ" ก่อน แล้วค่อยเบิกรถต่อ
     showDriverExtra(false); put($('#licCard'), ''); put($('#licNote'), '');
     nameEl.setCustomValidity('ยังไม่มีชื่อนี้ในระบบ กรุณากด "เพิ่มชื่อของฉัน" ก่อนเบิกรถ');
-    put(note, '<div class="newdrv-note"><b>⚠️ ไม่พบชื่อ "' + esc(n) + '" ในระบบ</b><span>ต้องใส่ข้อมูลก่อนเบิกรถ: <u>ชื่อ เบอร์โทร และวันหมดอายุใบขับขี่</u> (ทำครั้งเดียว ครั้งต่อไปเบิกรถได้เลย)</span>' +
+    put(note, '<div class="newdrv-note"><b>⚠️ ไม่พบชื่อ "' + esc(n) + '" ในระบบ</b><span>ต้องใส่ข้อมูลก่อนเบิกรถ: <u>ชื่อและวันหมดอายุใบขับขี่</u> (ทำครั้งเดียว ครั้งต่อไปเบิกรถได้เลย)</span>' +
       '<button type="button" class="small" data-act="newdriver">+ ใส่ข้อมูลชื่อและใบขับขี่</button></div>');
   }
 }
@@ -818,7 +815,6 @@ function chips(field, values) {
 function viewNewDriver() {
   return '<form class="card" id="fNewDriver"><div class="mute" style="font-size:14px">ทำครั้งเดียว ครั้งต่อไปเบิกรถได้เลยโดยไม่ต้องกรอกซ้ำ</div>' +
     '<label>ชื่อคนขับ <span class="req">*</span></label><input name="name" required maxlength="60" autocomplete="name" value="' + esc(S.newName || '') + '" placeholder="ชื่อที่ใช้เบิกรถ">' +
-    '<label>เบอร์โทร <span class="req">*</span></label><input name="phone" type="tel" inputmode="tel" required maxlength="12" autocomplete="tel" placeholder="เช่น 0812345678">' +
     '<label>ใบขับขี่หมดอายุ <span class="req">*</span></label><input name="licenseExp" type="date" required>' +
     '<div id="regLicNote" style="font-size:13.5px;margin-top:6px"></div>' +
     '<button type="submit">บันทึกชื่อ แล้วเบิกรถต่อ</button></form>';
@@ -1314,7 +1310,7 @@ var ADMIN_PAGES = [
   ['open', 'ค้างเบิก', 'clock', 'รถที่ยังไม่คืน และยกเลิกรายการที่เบิกผิด'],
   ['report', 'รายงานรายเดือน', 'chart', 'ระยะทาง ค่าใช้จ่าย และต้นทุนต่อ กม. แยกต่อคันและต่อคนขับ'],
   ['history', 'ประวัติรถ', 'receipt', 'ดูย้อนหลังรายเดือนว่ารถแต่ละคันไปไหนมาบ้าง ใครใช้ และดาวน์โหลดเป็น Excel / CSV'],
-  ['drivers', 'คนขับ', 'shield', 'เบอร์โทร และวันหมดอายุใบขับขี่'],
+  ['drivers', 'คนขับ', 'shield', 'วันหมดอายุใบขับขี่'],
   ['settings', 'ตั้งค่า', 'sliders', 'โลโก้และชื่อบริษัทที่แสดงในแอปและบนสติกเกอร์ QR']
 ];
 function licDays(d) { return daysLeft(d.licenseExp); }
@@ -1935,8 +1931,7 @@ function drvCards(list) {
     var pill = st === 'off' ? '<span class="spill off"><i></i>ปิดใช้งาน</span>' : trip ? '<span class="spill busy"><i></i>กำลังใช้รถ ' + esc(trip.plate) + '</span>' : '<span class="spill free"><i></i>ว่าง</span>';
     return '<div class="ccard dcard st-' + st + (d.name === S.drvEdit && S.drvForm ? ' sel' : '') + '">' +
       '<div class="cc-top"><div class="mcell"><span class="av lg">' + esc(String(d.name).trim().charAt(0)) + '</span><div class="cc-nm"><b>' + esc(d.name) + '</b><div class="dpill">' + pill + '</div></div></div></div>' +
-      '<div class="dinfo"><div class="drow">' + ic('phone', 16) + '<span class="dl">เบอร์โทร</span>' + (d.phone ? '<a class="dv" href="tel:' + esc(d.phone) + '">' + esc(d.phone) + '</a>' : '<span class="dv mute">ไม่ระบุ</span>') + '</div>' +
-      '<div class="drow">' + ic('idcard', 16) + '<span class="dl">ใบขับขี่หมดอายุ</span><span class="dv">' + (d.licenseExp ? thDate(d.licenseExp) : '<span class="mute">ไม่ระบุ</span>') + '</span></div>' +
+      '<div class="dinfo"><div class="drow">' + ic('idcard', 16) + '<span class="dl">ใบขับขี่หมดอายุ</span><span class="dv">' + (d.licenseExp ? thDate(d.licenseExp) : '<span class="mute">ไม่ระบุ</span>') + '</span></div>' +
       '<div class="drow">' + ic('clock', 16) + '<span class="dl">อัปเดตล่าสุด</span><span class="dv mute">' + (d.updated ? thDate(d.updated) : '-') + '</span></div></div>' +
       '<div class="due-tile ' + st + ' wide">' + (function () {
         var n = licDays(d);
@@ -1954,7 +1949,6 @@ function driverForm() {
     '<input type="hidden" name="oldName" value="' + esc(e.name || '') + '">' +
     '<div class="fgrid"><div class="full"><label>ชื่อคนขับ</label><input name="dname" required maxlength="60" autocomplete="off"' + (editing ? ' readonly' : '') + ' value="' + esc(e.name || '') + '" placeholder="ชื่อที่คนขับใช้ตอนเบิกรถ">' +
     '<div class="mute" style="font-size:13px;margin-top:4px">' + (editing ? 'แก้ชื่อไม่ได้ เพราะประวัติการใช้รถอ้างอิงด้วยชื่อ ถ้าต้องการเปลี่ยน ให้เพิ่มคนขับใหม่แล้วปิดใช้งานชื่อเดิม' : 'พิมพ์ให้ตรงกับชื่อที่คนขับใช้เบิกรถ ถ้าพิมพ์ต่างกัน ระบบจะนับเป็นคนละคน') + '</div></div>' +
-    '<div><label>เบอร์โทร</label><input name="phone" type="tel" inputmode="tel" maxlength="12" autocomplete="off" value="' + esc(e.phone || '') + '" placeholder="เช่น 0812345678"></div>' +
     '<div><label>ใบขับขี่หมดอายุ</label><input name="licenseExp" type="date" value="' + esc(e.licenseExp || '') + '"></div></div>' +
     '<button type="submit">' + (editing ? 'บันทึกการแก้ไข' : 'เพิ่มคนขับ') + '</button><button type="button" class="ghost" data-act="closecar">ยกเลิก</button></form>';
 }
@@ -1972,14 +1966,14 @@ function admDrivers() {
   var rows = S.dlist.filter(function (d) {
     var st = drvState(d);
     if (f.st === 'all' ? st === 'off' : st !== f.st) return false;
-    return !q || String(d.name).toLowerCase().indexOf(q) >= 0 || String(d.phone || '').indexOf(q) >= 0;
+    return !q || String(d.name).toLowerCase().indexOf(q) >= 0 ; 
   });
   var kpis = '<div class="kpis">' + kpi('คนขับที่ใช้งานอยู่', cnt.all, 'ปิดใช้งาน ' + cnt.off + ' คน', 'info', 'user') + kpi('กำลังใช้รถอยู่', using, 'ยังไม่คืนรถ', 'ok', 'car') +
     kpi('ใบขับขี่ใกล้หมด', cnt.warn, 'ภายใน 30 วัน', 'warn', 'clock') + kpi('ใบขับขี่หมดอายุ', cnt.bad, 'ไม่ควรให้ขับ', 'bad', 'shield') + '</div>';
   var chips = '<div class="fchips">' + DRV_FILTERS.map(function (x) {
     return '<button class="fchip ' + x[2] + (f.st === x[0] ? ' on' : '') + '" data-act="dfst" data-s="' + x[0] + '">' + x[1] + ' <b>' + cnt[x[0]] + '</b></button>';
   }).join('') + '</div>';
-  var tools = '<div class="ftools"><label class="fsearch">' + ic('search', 16) + '<input id="dq" type="search" placeholder="ค้นหาชื่อ / เบอร์โทร" value="' + esc(f.q) + '"></label><span class="mute fcount">พบ ' + rows.length + ' คน</span></div>';
+  var tools = '<div class="ftools"><label class="fsearch">' + ic('search', 16) + '<input id="dq" type="search" placeholder="ค้นหาชื่อ" value="' + esc(f.q) + '"></label><span class="mute fcount">พบ ' + rows.length + ' คน</span></div>';
   var body = rows.length ? drvCards(rows) : '<div class="card mute" style="padding:18px">ไม่พบคนขับตามตัวกรอง</div>';
   var foot = '<div class="mute" style="font-size:13px;margin-top:14px">คนขับใหม่จะถูกเพิ่มอัตโนมัติเมื่อเบิกรถครั้งแรก · คนขับที่ปิดใช้งานจะเบิกรถไม่ได้ แต่ประวัติทั้งหมดยังอยู่ และคืนรถที่ค้างอยู่ได้ตามปกติ</div>';
   return withDrawer('<div>' + kpis + chips + tools + body + foot + '</div>', inner);
@@ -2081,7 +2075,7 @@ function bindForms() {
     } catch (e) { toast(e.message, 'err'); }
   });
   var after = function (tab, sub) { return function () { S.hist = {}; S.tab = tab; S.sub = sub || ''; S.lastSheet = ''; try { if (history.state && history.state.sheet) history.replaceState(null, ''); } catch (e) {} }; };
-  hook('#fCheckout', 'checkout', function (d) { var mode = $('#drvExtra').dataset.mode; return { name: d.name, phone: mode === 'new' ? d.phone : '', licenseExp: mode ? d.licenseExp : '', plate: d.plate, odoStart: d.odoStart, purpose: d.purpose, dest: d.dest, images: pendingImages }; }, 'เบิกรถเรียบร้อย', after('home'), function (d) {
+  hook('#fCheckout', 'checkout', function (d) { var mode = $('#drvExtra').dataset.mode; return { name: d.name, licenseExp: mode ? d.licenseExp : '', plate: d.plate, odoStart: d.odoStart, purpose: d.purpose, dest: d.dest, images: pendingImages }; }, 'เบิกรถเรียบร้อย', after('home'), function (d) {
     var w = [], car = curCar(), last = car.lastOdo, v = Number(d.odoStart);
     var lic = $('#drvExtra').dataset.mode ? d.licenseExp : (S.drvLic[String(d.name).trim()] || '');
     var ln = daysLeft(lic);
@@ -2119,13 +2113,13 @@ function bindForms() {
   });
   var fnd = $('#fNewDriver');
   if (fnd) fnd.elements['licenseExp'].addEventListener('change', function () { $('#regLicNote').innerHTML = licNote(fnd.elements['licenseExp'].value); });
-  hook('#fNewDriver', 'registerDriver', function (d) { return { name: d.name, phone: d.phone, licenseExp: d.licenseExp }; },
+  hook('#fNewDriver', 'registerDriver', function (d) { return { name: d.name, licenseExp: d.licenseExp }; },
     'เพิ่มชื่อเรียบร้อย กรอกข้อมูลเบิกรถต่อได้เลย', function () { S.sub = 'trip'; S.lastSheet = ''; S.newName = ''; S.drvLic = {}; });
   hook('#fCar', 'saveCar', function (d) {
     var o = {}; ['id','plate','province','vtype','plateColor','model','year','color','fuel','vin','engineNo','actExp','taxExp','insExp','insurer','insClass','insPolicyNo','insStart','insSum','insDeduct','insRepair','insAgent','insPhone','insNote','insPremium','useMode'].forEach(function (k) { o[k] = d[k]; }); // ช่องเบี้ยที่ยังโหลดไม่เสร็จ (disabled) จะไม่ถูกส่ง = ไม่แตะค่าเดิม
     o.pin = S.pin; if (pendingReg) o.regDoc = pendingReg; if (pendingPolicy) o.policyDoc = pendingPolicy; return o;
   }, 'บันทึกข้อมูลรถแล้ว', function () { S.edit = ''; S.carForm = false; S.hist = {}; S.carPriv = undefined; });
-  hook('#fDriver', 'saveDriver', function (d) { return { oldName: d.oldName, name: d.dname, phone: d.phone, licenseExp: d.licenseExp, pin: S.pin }; },
+  hook('#fDriver', 'saveDriver', function (d) { return { oldName: d.oldName, name: d.dname, licenseExp: d.licenseExp, pin: S.pin }; },
     'บันทึกข้อมูลคนขับแล้ว', function () { S.drvForm = false; S.drvEdit = ''; S.dlist = null; });
   var pinTry = '';
   hook('#fPin', 'checkPin', function (d) { pinTry = d.pin; return { pin: d.pin }; }, 'เข้าโหมดแอดมินแล้ว',
@@ -2136,7 +2130,6 @@ function bindForms() {
     var EC = fc.elements, tmr = null;
     var onName = function () {
       var pf = profile(EC['name'].value.trim());
-      if (pf.phone && !EC['phone'].value) EC['phone'].value = pf.phone;
       if (pf.lic && !EC['licenseExp'].value) EC['licenseExp'].value = pf.lic;
       updateDriverUI();
     };
@@ -2186,7 +2179,7 @@ function bindForms() {
       var f = g.closest('form'), inp = f && f.elements[g.dataset.field]; if (!inp) return;
       if (f.id === 'fCheckout') S.stepFocus = true; // แตะปุ่มลัดแล้วเลื่อนโฟกัสไปช่องของขั้นถัดไปให้เลย
       inp.value = c.dataset.v; g.querySelectorAll('.qchip').forEach(function (x) { x.classList.toggle('on', x === c); });
-      if (g.dataset.field === 'name') { var pf = profile(inp.value); if (pf.phone) f.elements['phone'].value = pf.phone; if (pf.lic) f.elements['licenseExp'].value = pf.lic; updateDriverUI(); }
+      if (g.dataset.field === 'name') { var pf = profile(inp.value); if (pf.lic) f.elements['licenseExp'].value = pf.lic; updateDriverUI(); }
       if (f.id === 'fCheckout') updateSteps(true);
     });
   });
@@ -2306,7 +2299,7 @@ function focusCarForm() {
 function focusDrvForm() {
   var f = $('#fDriver'); if (!f) return;
   f.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  setTimeout(function () { (f.elements['dname'].readOnly ? f.elements['phone'] : f.elements['dname']).focus({ preventScroll: true }); }, 300);
+  setTimeout(function () { (f.elements['licenseExp'] && f.elements['dname'].readOnly ? f.elements['licenseExp'] : f.elements['dname']).focus({ preventScroll: true }); }, 300);
 }
 async function setDriverActive(name, active) {
   if (active === 'N' && !(await askConfirm('ปิดใช้งานคนขับ "' + name + '"?\nประวัติทั้งหมดยังอยู่ แต่จะเบิกรถไม่ได้จนกว่าจะเปิดใช้งานอีกครั้ง', 'ปิดใช้งาน'))) return;
@@ -2486,14 +2479,14 @@ function hook(sel, action, build, okMsg, after, check) {
     try {
       var pl = build(d), res = await call(action, pl), fast = applyLocal(action, pl, res);
       if (d.name) { S.name = d.name.trim(); sset('localStorage', 'driverName', S.name); }
-      if (d.name && d.phone && d.licenseExp) saveProfile(S.name, d.phone.trim(), d.licenseExp);
+      if (d.name && d.licenseExp) saveProfile(S.name, d.licenseExp);
       if (action === 'checkout') { S.forceExtra = false; S.drvLic = {}; rememberPurpose(d.purpose); rememberDest(d.purpose, d.dest); }
       toast(okMsg || 'บันทึกเรียบร้อย', 'ok');
       after();
       if (fast) { render(); window.scrollTo(0, 0); refreshBg(); } // แสดงผลทันที แล้วค่อยโหลดข้อมูลจริงเบื้องหลัง ไม่ให้ผู้ใช้รอ
       else { await load(); render(); window.scrollTo(0, 0); }
     } catch (e) {
-      if (action === 'checkout' && /เบอร์โทร|ใบขับขี่/.test(e.message)) { S.forceExtra = true; showDriverExtra('new'); put($('#drvNote'), ''); }
+      if (action === 'checkout' && /ใบขับขี่/.test(e.message)) { S.forceExtra = true; showDriverExtra('new'); put($('#drvNote'), ''); }
       if (/PIN/.test(e.message)) { S.pin = ''; sset('sessionStorage', 'adminPin', ''); }
       toast(e.message, 'err'); btn.disabled = false; btn.textContent = orig;
     }
@@ -2637,6 +2630,8 @@ initFullscreen();
 if (window.FEST) FEST.apply();
 S.name = sget('localStorage', 'driverName');
 try { S.profiles = JSON.parse(sget('localStorage', 'driverProfiles') || '{}') || {}; } catch (e) { S.profiles = {}; }
+Object.keys(S.profiles).forEach(function (k) { if (S.profiles[k] && 'phone' in S.profiles[k]) delete S.profiles[k].phone; }); // เลิกเก็บเบอร์โทร: ล้างของเก่าที่จำไว้ในเครื่อง
+sset('localStorage', 'driverProfiles', JSON.stringify(S.profiles));
 S.pin = sget('sessionStorage', 'adminPin');
 paintIcons();
 setTheme(document.documentElement.getAttribute('data-theme'), false);

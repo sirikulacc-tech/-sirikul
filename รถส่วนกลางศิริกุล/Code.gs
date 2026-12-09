@@ -328,12 +328,10 @@ function checkout_(p) {
   if (carMode_(car) !== 'pool') throw new Error('รถคันนี้' + (carMode_(car) === 'exec' ? 'เป็นรถกรรมการ ไม่เปิดให้เบิกผ่านระบบ' : 'ไม่ต้องเบิกผ่านระบบ'));
   const name = name_(p.name);
   // คนขับที่มีชื่อในระบบแล้วไม่ต้องกรอกเบอร์โทร/วันหมดอายุใบขับขี่ซ้ำ คนขับใหม่ต้องกรอก
-  const phone = String(p.phone || '').replace(/[^\d]/g, '');
   const licenseExp = p.licenseExp ? dateStr_(p.licenseExp) : '';
   const known = readRows_('drivers').some(function (r) { return String(r.name) === name; });
   if (readRows_('drivers').some(function (r) { return String(r.name) === name && r.active === 'N'; })) throw new Error('คนขับ "' + name + '" ถูกปิดใช้งาน กรุณาติดต่อแอดมิน');
-  if (!known && (!phone || !licenseExp)) throw new Error('คนขับใหม่ กรุณากรอกเบอร์โทรและวันหมดอายุใบขับขี่');
-  if (phone && (phone.length < 9 || phone.length > 10)) throw new Error('กรุณากรอกเบอร์โทร 9-10 หลัก');
+  if (!known && !licenseExp) throw new Error('คนขับใหม่ กรุณากรอกวันหมดอายุใบขับขี่');
   const odoStart = num_(p.odoStart, 'ไมล์ก่อน');
   const purpose = str_(p.purpose, 200);
   if (!purpose) throw new Error('กรุณากรอกปลายทาง/วัตถุประสงค์');
@@ -347,15 +345,15 @@ function checkout_(p) {
       returnTs: '', returnImages: '', status: 'open', returnName: '', issue: ''
     };
     appendRow_('usage', row);
-    if (phone || licenseExp) upsertDriver_(name, phone, licenseExp);
+    if (licenseExp) upsertDriver_(name, licenseExp);
     return { id: row.id };
   });
 }
 
 // เก็บ/อัปเดตเบอร์โทรและวันหมดอายุใบขับขี่ในแท็บ "รายชื่อคนขับ" (เรียกภายใน lock)
-function upsertDriver_(name, phone, licenseExp) {
+function upsertDriver_(name, licenseExp) {
   const d = readRows_('drivers').filter(function (r) { return String(r.name) === name; })[0];
-  const rec = { name: name, active: d && d.active === 'N' ? 'N' : 'Y', phone: phone || (d ? d.phone : ''), licenseExp: licenseExp || (d ? d.licenseExp : ''), updated: now_() };
+  const rec = { name: name, active: d && d.active === 'N' ? 'N' : 'Y', phone: '', licenseExp: licenseExp || (d ? d.licenseExp : ''), updated: now_() };
   if (d) writeRow_(sheet_('drivers'), d._row, 'drivers', rec); else appendRow_('drivers', rec);
 }
 
@@ -370,22 +368,20 @@ function driverCheck_(p) {
 // ชื่อที่มีอยู่แล้วจะไม่ถูกเขียนทับ (กันคนอื่นพิมพ์ชื่อเดียวกันมาแก้เบอร์) ชื่อที่แอดมินปิดใช้งานต้องติดต่อแอดมิน
 function registerDriver_(p) {
   const name = name_(p.name);
-  const phone = String(p.phone || '').replace(/[^\d]/g, '');
-  if (phone.length < 9 || phone.length > 10) throw new Error('กรุณากรอกเบอร์โทร 9-10 หลัก');
   if (!p.licenseExp) throw new Error('กรุณากรอกวันหมดอายุใบขับขี่');
   const licenseExp = dateStr_(p.licenseExp);
   return lock_(function () {
     const d = readRows_('drivers').filter(function (r) { return String(r.name) === name; })[0];
     if (d) throw new Error(d.active === 'N' ? 'ชื่อนี้ถูกปิดใช้งาน กรุณาติดต่อแอดมิน' : 'ชื่อนี้มีในระบบแล้ว เลือกชื่อจากรายการแล้วเบิกรถได้เลย');
-    appendRow_('drivers', { name: name, active: 'Y', phone: phone, licenseExp: licenseExp, updated: now_() });
+    appendRow_('drivers', { name: name, active: 'Y', phone: '', licenseExp: licenseExp, updated: now_() });
     return { name: name };
   });
 }
 
-// สำหรับหน้าแอดมินเท่านั้น (มีเบอร์โทร)
+// สำหรับหน้าแอดมินเท่านั้น
 function listDrivers_() {
   return readRows_('drivers').map(function (d) {
-    return { name: d.name, phone: d.phone, licenseExp: d.licenseExp, active: d.active, updated: d.updated };
+    return { name: d.name, licenseExp: d.licenseExp, active: d.active, updated: d.updated };
   }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'th'); });
 }
 
@@ -393,20 +389,18 @@ function listDrivers_() {
 function saveDriver_(p) {
   const name = name_(p.name);
   const oldName = str_(p.oldName, 60);
-  const phone = String(p.phone || '').replace(/[^\d]/g, '');
-  if (phone && (phone.length < 9 || phone.length > 10)) throw new Error('กรุณากรอกเบอร์โทร 9-10 หลัก');
   const licenseExp = p.licenseExp ? dateStr_(p.licenseExp) : '';
   return lock_(function () {
     const rows = readRows_('drivers');
     if (oldName) {
       const d = rows.filter(function (r) { return String(r.name) === oldName; })[0];
       if (!d) throw new Error('ไม่พบคนขับ');
-      writeRow_(sheet_('drivers'), d._row, 'drivers', { name: d.name, active: d.active === 'N' ? 'N' : 'Y', phone: phone, licenseExp: licenseExp, updated: now_() });
+      writeRow_(sheet_('drivers'), d._row, 'drivers', { name: d.name, active: d.active === 'N' ? 'N' : 'Y', phone: '', licenseExp: licenseExp, updated: now_() });
       return { name: d.name };
     }
     const dup = rows.filter(function (r) { return String(r.name) === name; })[0];
     if (dup) throw new Error(dup.active === 'N' ? 'ชื่อนี้มีอยู่แล้วแต่ถูกปิดใช้งาน ให้กด "เปิดใช้งาน" ที่รายการเดิม' : 'ชื่อนี้มีในระบบแล้ว');
-    appendRow_('drivers', { name: name, active: 'Y', phone: phone, licenseExp: licenseExp, updated: now_() });
+    appendRow_('drivers', { name: name, active: 'Y', phone: '', licenseExp: licenseExp, updated: now_() });
     return { name: name };
   });
 }
@@ -418,7 +412,7 @@ function setDriverActive_(p) {
   return lock_(function () {
     const d = readRows_('drivers').filter(function (r) { return String(r.name) === name; })[0];
     if (!d) throw new Error('ไม่พบคนขับ');
-    writeRow_(sheet_('drivers'), d._row, 'drivers', { name: d.name, active: active, phone: d.phone, licenseExp: d.licenseExp, updated: now_() });
+    writeRow_(sheet_('drivers'), d._row, 'drivers', { name: d.name, active: active, phone: '', licenseExp: d.licenseExp, updated: now_() });
     return { name: d.name, active: active };
   });
 }
@@ -999,4 +993,15 @@ function dateStr_(v) {
   const s = String(v || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(new Date(s).getTime())) throw new Error('วันที่ไม่ถูกต้อง');
   return s;
+}
+
+
+// รันมือใน Apps Script ครั้งเดียว: ล้างเบอร์โทรเดิมที่เคยเก็บไว้ในแท็บ "รายชื่อคนขับ" (ระบบเลิกเก็บเบอร์โทรแล้ว คอลัมน์ยังอยู่เพื่อไม่ให้ตำแหน่งคอลัมน์เลื่อน)
+function clearDriverPhones() {
+  const sh = sheet_('drivers'), last = sh.getLastRow();
+  if (last < 2) { Logger.log('ไม่มีข้อมูล'); return; }
+  const idx = SCHEMA.drivers.cols.findIndex(function (c) { return c[0] === 'phone'; }) + 1;
+  sh.getRange(2, idx, last - 1, 1).clearContent();
+  dropCache_(); touch_();
+  Logger.log('ล้างเบอร์โทรคนขับแล้ว ' + (last - 1) + ' แถว');
 }
