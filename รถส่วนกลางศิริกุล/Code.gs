@@ -43,7 +43,7 @@ const SCHEMA = {
     cols: [
       ['id', 'รหัส'], ['ts', 'เวลาเบิก'], ['plate', 'ทะเบียน'], ['email', 'อีเมล'], ['name', 'ชื่อผู้ใช้'],
       ['odoStart', 'ไมล์ก่อน'], ['odoEnd', 'ไมล์หลัง'], ['purpose', 'วัตถุประสงค์/ปลายทาง'], ['images', 'ลิงก์รูปตอนเบิก'],
-      ['returnTs', 'เวลาคืน'], ['returnImages', 'ลิงก์รูปตอนคืน'], ['status', 'สถานะ'], ['returnName', 'ผู้คืนรถ'], ['dest', 'ปลายทาง']
+      ['returnTs', 'เวลาคืน'], ['returnImages', 'ลิงก์รูปตอนคืน'], ['status', 'สถานะ'], ['returnName', 'ผู้คืนรถ'], ['dest', 'ปลายทาง'], ['issue', 'ความผิดปกติตอนคืน']
     ],
     textCols: ['ts', 'returnTs']
   },
@@ -299,7 +299,7 @@ function checkout_(p) {
     const row = {
       id: Utilities.getUuid(), ts: now_(), plate: car.plate, email: '', name: name,
       odoStart: odoStart, odoEnd: '', purpose: purpose, dest: str_(p.dest, 120), images: links.join('\n'),
-      returnTs: '', returnImages: '', status: 'open', returnName: ''
+      returnTs: '', returnImages: '', status: 'open', returnName: '', issue: ''
     };
     appendRow_('usage', row);
     if (phone || licenseExp) upsertDriver_(name, phone, licenseExp);
@@ -395,6 +395,7 @@ function returnCar_(p) {
     fresh.returnImages = links.join('\n');
     fresh.status = 'closed';
     fresh.returnName = name;
+    fresh.issue = str_(p.issue, 300);
     writeRow_(sheet_('usage'), fresh._row, 'usage', fresh);
     return { id: fresh.id, km: odoEnd - Number(fresh.odoStart) };
   });

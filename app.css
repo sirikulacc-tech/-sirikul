@@ -1201,3 +1201,8 @@ svg.vi .tr { fill:#26302b; } svg.vi .rm { fill:#cfd8d3; }
 .cu-row { display:flex; gap:10px; margin-top:5px; font-size:14.5px; }
 .cu-row span { flex:none; width:62px; color:var(--mute); }
 .cu-row b { font-weight:600; min-width:0; overflow-wrap:anywhere; }
+
+/* ความผิดปกติตอนคืนรถ */
+.issue { margin:10px 0 2px; padding:10px 12px; border-radius:12px; background:var(--warn-bg); color:var(--warn); border:1px solid color-mix(in srgb, var(--warn) 35%, transparent); font-size:14.5px; }
+.issue > div { margin-top:3px; color:var(--ink); white-space:pre-line; overflow-wrap:anywhere; }
+.issue-line { color:var(--warn); font-size:13.5px; font-weight:600; }

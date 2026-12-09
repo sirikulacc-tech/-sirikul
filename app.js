@@ -341,7 +341,8 @@ function showTripSummary() {
     row('รถ', esc(r.plate)) + row('ผู้ใช้', esc(r.name)) +
     row('เบิกรถ', thTime(r.ts)) + row('คืนรถ', thDate(ymdLocal(r.endMs)) + ' ' + hh(r.endMs)) +
     row('เลขไมล์', km(r.odoStart) + ' → ' + km(r.odoEnd) + ' กม.') +
-    (r.purpose || r.dest ? row('ไปที่', esc([r.purpose, r.dest].filter(Boolean).join(' · '))) : '') + '</div>';
+    (r.purpose || r.dest ? row('ไปที่', esc([r.purpose, r.dest].filter(Boolean).join(' · '))) : '') +
+    (r.issue ? '<div class="issue"><b>⚠️ ความผิดปกติที่แจ้งไว้</b><div>' + esc(r.issue) + '</div></div>' : '') + '</div>';
 }
 // รายละเอียดการใช้รถรอบนั้น: กดที่รายการใน หน้าแรก / ประวัติการใช้งาน
 function tripById(id) {
@@ -364,6 +365,7 @@ function showTripDetail(u) {
     row('เวลาเบิก', thTime(u.ts)) + (open || cancelled ? '' : row('เวลาคืน', u.returnTs ? thTime(u.returnTs) : '')) +
     (!open && !cancelled && u.returnName && u.returnName !== u.name ? row('ผู้คืน', esc(u.returnName)) : '') +
     row('เลขไมล์', km(u.odoStart) + (u.odoEnd !== '' && !cancelled ? ' → ' + km(u.odoEnd) + ' กม.' : ' กม.')) +
+    (u.issue ? '<div class="issue"><b>⚠️ ความผิดปกติตอนคืนรถ</b><div>' + esc(u.issue) + '</div></div>' : '') +
     (u.images || u.returnImages ? '<div class="kv"><span>รูปที่แนบ</span><span>' + links(u.images) + links(u.returnImages) + '</span></div>' : '') + '</div>';
 }
 document.addEventListener('click', function (e) {
@@ -836,6 +838,7 @@ function viewTrip(car, t) {
     '<input type="hidden" name="id" value="' + esc(t.id) + '">' +
     '<label>เลขไมล์หลังกลับ (กม.) <span class="req">*</span></label><input name="odoEnd" type="number" inputmode="numeric" min="' + esc(t.odoStart) + '" required placeholder="พิมพ์เลขไมล์ที่เห็นบนหน้าปัด">' +
     '<div id="tripKm" class="mute" style="font-size:13.5px;margin-top:6px"></div>' +
+    '<label>ความผิดปกติของการใช้งานครั้งนี้ <span class="mute opt">ไม่บังคับ</span></label><textarea name="issue" rows="2" maxlength="300" placeholder="เช่น มีเสียงดังที่ล้อหน้า ไฟเตือนขึ้น รอยขีดข่วน (ถ้าไม่มีเว้นว่างได้)"></textarea>' +
     imageField('ถ่ายรูปหน้าปัดไมล์ตอนคืน (ถ้ามี)') + '<button type="submit">คืนรถ</button></form>';
 }
 
@@ -854,7 +857,7 @@ function viewHistory(car) {
   return '<div class="card"><h2>ประวัติการใช้รถ 12 เดือนล่าสุด (' + d.usage.length + ' รายการ)</h2>' + (d.usage.length ? d.usage.map(function (u) {
     var km = u.status === 'open' ? '<span class="badge">ยังไม่คืนรถ</span>' : u.status === 'cancelled' ? '<span class="badge">' + esc(u.returnName || 'ยกเลิก') + '</span>' : (u.odoEnd - u.odoStart) + ' กม. · คืน ' + thTime(u.returnTs) + (u.returnName && u.returnName !== u.name ? ' โดย ' + esc(u.returnName) : '');
     return '<div class="row tap" data-trip="' + esc(u.id) + '"><b>' + esc(u.name) + '</b> · ' + thTime(u.ts) + '<br>ไปที่: ' + esc(u.purpose) + (u.dest ? ' · ' + esc(u.dest) : '') +
-      '<br><span class="mute">ไมล์ ' + esc(u.odoStart) + (u.odoEnd !== '' ? ' → ' + esc(u.odoEnd) : '') + ' · ' + km + '</span>' +
+      '<br><span class="mute">ไมล์ ' + esc(u.odoStart) + (u.odoEnd !== '' ? ' → ' + esc(u.odoEnd) : '') + ' · ' + km + '</span>' + (u.issue ? '<br><span class="issue-line">⚠️ ' + esc(u.issue) + '</span>' : '') +
       links(u.images) + links(u.returnImages) + '</div>';
   }).join('') : '<div class="mute">ยังไม่มีประวัติการใช้</div>') + '</div>';
 }
@@ -1785,9 +1788,9 @@ function hmData(d, plate) {
 }
 function hmTripRow(u) { // แถวสำหรับไฟล์ Excel/CSV
   var k = tripKm(u);
-  return [String(u.ts).slice(0, 10), String(u.ts).slice(11, 16), String(u.returnTs || '').slice(0, 16), u.plate, u.name, u.returnName || '', u.purpose, u.dest || '', u.odoStart, u.odoEnd, k == null ? '' : k, u.status === 'open' ? 'ยังไม่คืน' : 'คืนแล้ว'];
+  return [String(u.ts).slice(0, 10), String(u.ts).slice(11, 16), String(u.returnTs || '').slice(0, 16), u.plate, u.name, u.returnName || '', u.purpose, u.dest || '', u.odoStart, u.odoEnd, k == null ? '' : k, u.status === 'open' ? 'ยังไม่คืน' : 'คืนแล้ว', u.issue || ''];
 }
-var HM_TRIP_HEAD = ['วันที่เบิก', 'เวลาเบิก', 'เวลาคืน', 'ทะเบียน', 'ผู้เบิก', 'ผู้คืน', 'วัตถุประสงค์', 'ปลายทาง', 'ไมล์ก่อน', 'ไมล์หลัง', 'ระยะทาง (กม.)', 'สถานะ'];
+var HM_TRIP_HEAD = ['วันที่เบิก', 'เวลาเบิก', 'เวลาคืน', 'ทะเบียน', 'ผู้เบิก', 'ผู้คืน', 'วัตถุประสงค์', 'ปลายทาง', 'ไมล์ก่อน', 'ไมล์หลัง', 'ระยะทาง (กม.)', 'สถานะ', 'ความผิดปกติตอนคืน'];
 function hmLabel(plate) { return plate ? plate : 'ทุกคัน'; }
 function hmCarId(plate) { var c = plate && S.cars.concat(S.removed).filter(function (x) { return x.plate === plate; })[0]; return c ? c.id : 'all'; }
 
@@ -1808,7 +1811,7 @@ function admHistory() {
   var rows = x.trips.map(function (u) {
     var k = tripKm(u), ret = u.status === 'open' ? '<span class="chip">ยังไม่คืน</span>' : (u.returnTs ? (String(u.returnTs).slice(0, 10) === String(u.ts).slice(0, 10) ? String(u.returnTs).slice(11, 16) : thDate(u.returnTs) + ' ' + String(u.returnTs).slice(11, 16)) : '-');
     return [thDate(u.ts), '<span class="nowrap">' + String(u.ts).slice(11, 16) + ' → ' + ret + '</span>'].concat(allCars ? [carLink(u.plate)] : [])
-      .concat([esc(u.name) + (u.returnName && u.returnName !== u.name ? '<div class="sub">คืนโดย ' + esc(u.returnName) + '</div>' : ''), esc(u.purpose || '') + (u.dest ? '<div class="sub">' + esc(u.dest) + '</div>' : ''),
+      .concat([esc(u.name) + (u.returnName && u.returnName !== u.name ? '<div class="sub">คืนโดย ' + esc(u.returnName) + '</div>' : ''), esc(u.purpose || '') + (u.dest ? '<div class="sub">' + esc(u.dest) + '</div>' : '') + (u.issue ? '<div class="sub issue-line">⚠️ ' + esc(u.issue) + '</div>' : ''),
         km(u.odoStart) + (u.odoEnd !== '' && u.odoEnd != null ? ' → ' + km(u.odoEnd) : ' → -'), k == null ? '<span class="mute">-</span>' : '<b>' + km(k) + ' กม.</b>']);
   });
   var h2 = '<div class="card flush"><h2>ไปไหนมาบ้าง · ' + monthTh(h.month) + ' · ' + esc(hmLabel(h.plate)) + ' (' + x.trips.length + ' เที่ยว)</h2>' +
@@ -2077,8 +2080,8 @@ function bindForms() {
   });
   hook('#fReturn', 'returnCar', function (d) {
     var t = openTripOf(S.plate);
-    S.retSum = t ? { plate: t.plate, name: t.name, ts: t.ts, odoStart: Number(t.odoStart), odoEnd: Number(d.odoEnd), purpose: t.purpose, dest: t.dest, endMs: Date.now() } : null;
-    return { name: S.name || (t && t.name) || 'ไม่ระบุ', id: d.id, odoEnd: d.odoEnd, images: pendingImages };
+    S.retSum = t ? { plate: t.plate, name: t.name, ts: t.ts, odoStart: Number(t.odoStart), odoEnd: Number(d.odoEnd), purpose: t.purpose, dest: t.dest, issue: (d.issue || '').trim(), endMs: Date.now() } : null;
+    return { name: S.name || (t && t.name) || 'ไม่ระบุ', id: d.id, odoEnd: d.odoEnd, issue: (d.issue || '').trim(), images: pendingImages };
   }, 'คืนรถเรียบร้อย', function () { after('home')(); showTripSummary(); }, function (d) {
     var t = openTripOf(S.plate); if (!t) return '';
     var dist = Number(d.odoEnd) - Number(t.odoStart);
@@ -2392,10 +2395,10 @@ async function exportReport(btn) {
       .concat(r.byCar.map(function (c) { return [c.plate, c.trips, c.km, n2(c.fuel), n2(c.other), n2(c.maint), n2(c.total), n2(c.perKm)]; }))
       .concat([['รวม', r.totals.trips, r.totals.km, n2(r.totals.fuel), n2(r.totals.other), n2(r.totals.maint), n2(r.totals.total), n2(r.totals.perKm)]]));
     add('สรุปต่อคนขับ', [['ชื่อ', 'จำนวนเที่ยว', 'ระยะทาง (กม.)', 'ยังไม่คืนรถ']].concat(r.byDriver.map(function (x) { return [x.name, x.trips, x.km, x.open]; })));
-    add('รายการใช้รถ', [['เวลาเบิก', 'ทะเบียน', 'ผู้เบิก', 'วัตถุประสงค์', 'ปลายทาง', 'ไมล์ก่อน', 'ไมล์หลัง', 'ระยะทาง', 'เวลาคืน', 'ผู้คืน', 'สถานะ']]
+    add('รายการใช้รถ', [['เวลาเบิก', 'ทะเบียน', 'ผู้เบิก', 'วัตถุประสงค์', 'ปลายทาง', 'ไมล์ก่อน', 'ไมล์หลัง', 'ระยะทาง', 'เวลาคืน', 'ผู้คืน', 'สถานะ', 'ความผิดปกติตอนคืน']]
       .concat(d.usage.map(function (u) {
         return [u.ts, u.plate, u.name, u.purpose, u.dest || '', u.odoStart, u.odoEnd, u.odoEnd !== '' ? Number(u.odoEnd) - Number(u.odoStart) : '', u.returnTs, u.returnName,
-          u.status === 'open' ? 'ยังไม่คืน' : u.status === 'cancelled' ? 'ยกเลิก' : 'คืนแล้ว'];
+          u.status === 'open' ? 'ยังไม่คืน' : u.status === 'cancelled' ? 'ยกเลิก' : 'คืนแล้ว', u.issue || ''];
       })));
     add('ค่าใช้จ่าย', [['วันที่', 'ทะเบียน', 'ประเภท', 'จำนวนเงิน', 'ชนิดน้ำมัน', 'ราคาต่อลิตร', 'ลิตร', 'เลขไมล์ตอนเติม', 'หมายเหตุ', 'ผู้บันทึก']].concat(d.expenses.map(function (e) { return [e.date, e.plate, e.type, Number(e.amount) || 0, e.fuelType || '', e.pricePerL === '' || e.pricePerL == null ? '' : Number(e.pricePerL), e.liters === '' || e.liters == null ? '' : Number(e.liters), e.odo === '' || e.odo == null ? '' : Number(e.odo), e.note, e.name]; })));
     add('ซ่อมบำรุง', [['วันที่', 'ทะเบียน', 'ประเภท', 'รายละเอียด', 'อู่/ร้าน', 'เลขไมล์', 'ค่าใช้จ่าย', 'ผู้บันทึก']].concat(d.maint.map(function (m) { return [m.date, m.plate, m.type, m.detail, m.shop, m.odo, m.cost, m.name]; })));
@@ -2423,7 +2426,7 @@ function applyLocal(action, p, res) {
     }
     if (action === 'returnCar') {
       var t = S.allUsage.filter(function (u) { return u.id === p.id; })[0]; if (!t) return false;
-      t.odoEnd = Number(p.odoEnd); t.returnTs = thaiNow(); t.status = 'closed'; t.returnName = p.name;
+      t.odoEnd = Number(p.odoEnd); t.returnTs = thaiNow(); t.status = 'closed'; t.returnName = p.name; t.issue = p.issue || '';
       S.open = S.open.filter(function (u) { return u.id !== p.id; });
       var c2 = S.cars.filter(function (c) { return c.plate === t.plate; })[0]; if (c2) c2.lastOdo = t.odoEnd;
       return true;
