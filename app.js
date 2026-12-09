@@ -656,6 +656,9 @@ function viewCar() {
   var h = swipeDots(car) + '<div class="carsum ' + (t ? 'busy' : 'free') + '">' +
     '<div class="cs-top"><div class="cs-ic">' + vIcon(car.vtype) + '</div><div class="cs-name"><b>' + esc(brand) + '</b>' + (rest ? '<span>' + esc(rest) + '</span>' : '') + '</div>' +
     (t ? '<span class="cs-st busy">ถูกเบิกโดย ' + esc(t.name) + '</span>' : bookable(car) ? '<span class="cs-st free">ว่าง พร้อมใช้งาน</span>' : '<span class="cs-st">' + modeShort(car) + '</span>') + '</div>' +
+    (t ? '<div class="cs-use tap" data-trip="' + esc(t.id) + '"><div class="cu-who">' + ic('idcard', 18) + '<b>' + esc(t.name) + '</b>' + (overdue(t.ts) ? ' <span class="chip">' + overdue(t.ts) + '</span>' : '') + '<span class="cu-go" aria-hidden="true">รายละเอียด ›</span></div>' +
+      '<div class="cu-row"><span>ทำอะไร</span><b>' + esc(t.purpose || '-') + '</b></div>' + (t.dest ? '<div class="cu-row"><span>ไปที่</span><b>' + esc(t.dest) + '</b></div>' : '') +
+      '<div class="cu-row"><span>เบิกเมื่อ</span><b>' + thTime(t.ts) + '</b></div></div>' : '') +
     '<div class="cs-odo"><span>🛣️ ไมล์ล่าสุด</span>' + odoDigits(car.lastOdo) + '<em>กม.</em></div>' +
     svc + '</div>';
   h += '<div class="mlist">' +
