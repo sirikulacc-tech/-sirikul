@@ -1289,18 +1289,61 @@ function viewExpense() {
   var carRow = S.locked ? (function () { var c = curCar(); return '<input type="hidden" name="plate" value="' + esc(c.plate) + '"><div class="lockcar xcar">' + plateHtml(c, 'sm') + '<span>' + esc(c.model || '') + '</span></div>'; })()
     : '<label>ทะเบียนรถ</label><select name="plate">' + carOptions() + '</select>';
   return '<form class="card xform" id="fExpense"><div class="xhead"><h2>บันทึกค่าใช้จ่าย</h2><span class="mute">ค่าซ่อมบำรุงไปที่เมนู "ซ่อมบำรุง"</span></div>' + carRow +
-    '<div class="xrow"><div><label>วันที่</label><input name="date" type="date" value="' + today() + '" required></div>' +
-    '<div><label>ประเภท</label><select name="type">' + S.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="rhead"><span>ขั้นที่ <b class="rsn">1</b> จาก 3</span><div class="rdots"><i class="on"></i><i></i><i></i></div></div>' +
+    '<div class="rstep" data-rstep="1"><div class="rq">ค่าใช้จ่ายเรื่องอะไร?</div><div class="rhelp">แตะเลือกประเภทค่าใช้จ่าย</div>' +
+    '<div class="tchips">' + S.types.map(function (t) { return '<button type="button" class="tchip" data-etype="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+    '<div class="hide"><select name="type">' + S.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="rstep hide" data-rstep="2"><div class="rq eqt">ใส่จำนวนเงิน</div><div class="rhelp eqh"></div>' +
     '<div id="amtTop"><div id="amtBlock"><label id="amtLbl">จำนวนเงิน (บาท)</label><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div></div>' +
     '<div id="fuelBox" class="fuelbox hide">' + fuelInner(car) + '</div>' +
+    '<button type="button" data-rnext="2">ถัดไป</button><button type="button" class="ghost rback" data-rback="1">← เปลี่ยนประเภท</button></div>' +
+    '<div class="rstep hide" data-rstep="3"><div class="rq">ตรวจสอบ แล้วกดบันทึก</div><div class="rsum esum"></div>' +
+    '<div><label>วันที่</label><input name="date" type="date" value="' + today() + '" required></div>' +
     '<label>หมายเหตุ <span class="mute opt">ไม่บังคับ</span></label><input name="note" maxlength="300" placeholder="รายละเอียดเพิ่มเติม">' +
     '<div class="xphoto"><label for="imgs" class="phbtn">📷 แนบรูปใบเสร็จ <span class="mute opt">ไม่บังคับ · ไม่เกิน 5 รูป</span></label><input type="file" id="imgs" accept="image/*" multiple><div class="thumbs" id="thumbs"></div></div>' +
-    '<button type="submit">บันทึก</button></form>';
+    '<button type="submit">บันทึกค่าใช้จ่าย</button><button type="button" class="ghost rback" data-rback="2">← ย้อนกลับ</button></div></form>';
 }
 
+// บันทึกค่าใช้จ่ายทีละขั้น: 1 ประเภท → 2 จำนวนเงิน (หรือรายละเอียดน้ำมัน) → 3 วันที่/หมายเหตุ/รูป + บันทึก
+function expSteps(f) {
+  var E = f.elements;
+  var go = function (n) {
+    f.dataset.stage = n;
+    f.querySelectorAll('.rstep').forEach(function (el) { var on = Number(el.dataset.rstep) === n; el.classList.toggle('hide', !on); if (on) { el.classList.remove('step-in'); void el.offsetWidth; el.classList.add('step-in'); } });
+    f.querySelector('.rsn').textContent = n;
+    f.querySelectorAll('.rdots i').forEach(function (d, i) { d.classList.toggle('on', i < n); });
+    if (n === 3) {
+      var fuel = E['type'].value === 'น้ำมัน', amt = Number(E['amount'].value);
+      put(f.querySelector('.esum'), '<div><span class="mute">ประเภท</span> <b>' + esc(E['type'].value) + '</b></div><div><span class="mute">จำนวนเงิน</span> <b>' + f2(amt) + ' บาท</b></div>' +
+        (fuel && E['liters'].value ? '<div><span class="mute">น้ำมัน</span> <b>' + esc(E['fuelType'].value) + ' · ' + f2(E['liters'].value) + ' ลิตร</b></div>' : ''));
+    }
+    var h = f.querySelector('.rhead'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  var next2 = function () {
+    var ins = [].slice.call(f.querySelector('[data-rstep="2"]').querySelectorAll('input,select')).filter(function (i) { return !i.closest('.hide'); });
+    for (var i = 0; i < ins.length; i++) if (!ins[i].checkValidity()) { ins[i].reportValidity(); return; }
+    go(3);
+  };
+  f.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button'); if (!b) return;
+    if (b.dataset.etype) {
+      E['type'].value = b.dataset.etype; E['type'].dispatchEvent(new Event('change'));
+      var fuel = b.dataset.etype === 'น้ำมัน';
+      f.querySelector('.eqt').textContent = fuel ? 'ใส่รายละเอียดการเติมน้ำมัน' : 'ใส่จำนวนเงิน (' + b.dataset.etype + ')';
+      f.querySelector('.eqh').textContent = fuel ? 'เลือกชนิดน้ำมัน กรอกเงิน (หรือลิตร) และราคาต่อลิตร ระบบคำนวณที่เหลือให้' : 'พิมพ์จำนวนเงินเป็นบาท';
+      go(2); if (!fuel) setTimeout(function () { E['amount'].focus({ preventScroll: true }); }, 50);
+    }
+    else if (b.dataset.rnext === '2') next2();
+    else if (b.dataset.rback) go(Number(b.dataset.rback));
+  });
+  f.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && Number(f.dataset.stage || 1) < 3) { e.preventDefault(); if (f.dataset.stage === '2') next2(); }
+  });
+}
 // ผูกพฤติกรรมของกล่องน้ำมัน: แสดงเมื่อเลือกประเภท "น้ำมัน", คำนวณลิตร/ราคาต่อลิตร, เลือกปั๊มที่เคยเติม
 function bindExpense() {
   var f = $('#fExpense'); if (!f) return;
+  expSteps(f);
   var box = $('#fuelBox'), typeSel = f.elements['type'], mode = sget('localStorage', 'fuelMode') === 'lit' ? 'lit' : 'baht';
   function isFuel() { return typeSel.value === 'น้ำมัน'; }
   // โหมดบาท: กรอกจำนวนเงิน + ราคาต่อลิตร แล้วคำนวณลิตร / โหมดลิตร: กรอกจำนวนลิตร + ราคาต่อลิตร แล้วคำนวณจำนวนเงิน
