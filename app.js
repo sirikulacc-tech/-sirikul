@@ -948,6 +948,15 @@ function parseRegText(raw) {
 
 var OCR_LABELS = { vtype: 'ประเภทรถ', plate: 'ทะเบียน', province: 'จังหวัด', model: 'ยี่ห้อ/รุ่น', year: 'ปี', color: 'สี', fuel: 'เชื้อเพลิง', vin: 'เลขตัวถัง', engineNo: 'เลขเครื่อง' };
 var INSURERS = ['วิริยะประกันภัย', 'ทิพยประกันภัย', 'กรุงเทพประกันภัย', 'สินมั่นคงประกันภัย', 'เมืองไทยประกันภัย', 'ไทยศรีประกันภัย', 'ไทยประกันภัย', 'อินทรประกันภัย', 'ชับบ์สามัคคีประกันภัย', 'แอลเอ็มจี ประกันภัย', 'เอเชียประกันภัย 1950', 'นวกิจประกันภัย', 'ไทยวิวัฒน์ประกันภัย', 'ธนชาตประกันภัย', 'โตเกียวมารีนประกันภัย'];
+// เบอร์ศูนย์รับแจ้งเหตุของแต่ละบริษัท (เบอร์สาธารณะของบริษัท ตรวจจากเว็บไซต์/ข่าวแล้ว) ใช้แสดงเมื่อแอดมินยังไม่กรอกเบอร์แจ้งเหตุเอง
+// ใส่เฉพาะบริษัทที่ยืนยันเบอร์ได้ ถ้าบริษัทไม่อยู่ในรายการ จะไม่แสดงเบอร์ (ให้ดูจากกรมธรรม์/แอดมินกรอก)
+var INS_HOTLINES = [['วิริยะ', '1557'], ['ทิพย', '1736'], ['กรุงเทพประกัน', '1620'], ['เมืองไทยประกัน', '1484'], ['ชับบ์', '1758'], ['โตเกียวมารีน', '02-257-8080']];
+function insHotline(name) {
+  name = String(name || '');
+  for (var i = 0; i < INS_HOTLINES.length; i++) if (name.indexOf(INS_HOTLINES[i][0]) >= 0) return INS_HOTLINES[i][1];
+  return '';
+}
+function telLink(n) { return '<a class="telink" href="tel:' + esc(String(n).replace(/[^\d+]/g, '')) + '">' + esc(n) + '</a>'; }
 var INS_CLASSES = ['ชั้น 1', 'ชั้น 2+', 'ชั้น 3+', 'ชั้น 2', 'ชั้น 3', 'อื่นๆ'];
 var OCR_POL_LABELS = { insurer: 'บริษัท', insClass: 'ชั้นประกัน', insPolicyNo: 'เลขกรมธรรม์', insStart: 'วันเริ่มคุ้มครอง', insExp: 'วันสิ้นสุด', insSum: 'ทุนประกัน', insPremium: 'เบี้ยรวม', insDeduct: 'ค่าเสียหายส่วนแรก', insRepair: 'ซ่อมห้าง/อู่', insPhone: 'เบอร์โทร' };
 var TH_MON = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
@@ -1114,11 +1123,13 @@ function policyCard(car) {
     return '<div class="card polcard"><h2>ประกันภัยรถยนต์</h2><div class="mute" style="font-size:14px">ยังไม่มีข้อมูลประกันภัยรถยนต์ของคันนี้ ให้แอดมินกรอกในหน้าจัดการรถ (ถ่ายรูปกรมธรรม์ให้ระบบอ่านให้ได้)</div></div>';
   var kv = function (k, v) { return v === '' || v == null ? '' : '<div class="kv"><span>' + k + '</span><span>' + v + '</span></div>'; };
   var money = function (v) { return v === '' || v == null ? '' : Number(v).toLocaleString('th-TH', { maximumFractionDigits: 2 }) + ' บาท'; };
+  var hot = insHotline(car.insurer);
   var per = car.insStart && car.insExp ? thDate(car.insStart) + ' – ' + thDate(car.insExp) : car.insStart ? 'เริ่ม ' + thDate(car.insStart) : '';
   return '<div class="card polcard"><h2>ประกันภัยรถยนต์</h2>' + kv('บริษัท', car.insurer ? esc(car.insurer) : '') +
     kv('ประเภท/ชั้น', car.insClass ? '<b>' + esc(car.insClass) + '</b>' : '') + kv('เลขกรมธรรม์', car.insPolicyNo ? '<b class="mono">' + esc(car.insPolicyNo) + '</b>' : '') +
     kv('ระยะเวลาคุ้มครอง', per) + kv('ทุนประกัน', money(car.insSum)) + kv('ค่าเสียหายส่วนแรก', money(car.insDeduct)) + kv('ซ่อม', car.insRepair ? esc(car.insRepair) : '') +
-    kv('ตัวแทน', car.insAgent ? esc(car.insAgent) : '') + kv('แจ้งเหตุ/ติดต่อ', car.insPhone ? '<a class="telink" href="tel:' + esc(String(car.insPhone).replace(/[^\d+]/g, '')) + '">' + esc(car.insPhone) + '</a>' : '') +
+    kv('ตัวแทน', car.insAgent ? esc(car.insAgent) : '') + kv('เบอร์แจ้งเหตุ/ติดต่อ', car.insPhone ? telLink(car.insPhone) : '') +
+    (hot && String(car.insPhone || '').replace(/\D/g, '') !== hot.replace(/\D/g, '') ? kv('ศูนย์รับแจ้งเหตุ ' + esc(car.insurer), telLink(hot)) : '') +
     (car.insNote ? '<div class="polnote">' + esc(car.insNote).replace(/\n/g, '<br>') + '</div>' : '') +
     (car.insDocId ? '<button class="line regbtn" data-act="policy" style="margin-top:12px">ดูไฟล์กรมธรรม์</button>' : '') + '</div>';
 }
