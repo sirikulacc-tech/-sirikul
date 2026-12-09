@@ -100,6 +100,7 @@ function updateSteps(focus) {
   var f = $('#fCheckout'); if (!f) return;
   focus = focus || S.stepFocus; S.stepFocus = false;
   var E = f.elements, n = E['name'].value.trim(), s = 1;
+  refreshDest(f);
   if (n && isKnownDriver(n) && !S.forceExtra) { s = 2; if (E['odoStart'].value !== '') { s = 3; if (E['purpose'].value.trim()) s = 4; } }
   var prev = Number(f.dataset.stage || 1), st = s === 1 ? 1 : Math.max(prev, s);
   f.dataset.stage = st;
@@ -698,6 +699,34 @@ function forgetPurpose(p) {
   var h = lsList('purposesHide'); if (h.indexOf(p) < 0) h.push(p);
   sset('localStorage', 'purposesHide', JSON.stringify(h.slice(-60)));
 }
+// ปลายทางผูกกับวัตถุประสงค์: แสดงเฉพาะปลายทางที่เคยใช้กับวัตถุประสงค์นั้น (จากประวัติในระบบ + ที่จำไว้ในเครื่อง) หักที่กดค้างลบ
+function lsMap(k) { try { var o = JSON.parse(sget('localStorage', k) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function destList(purpose) {
+  purpose = String(purpose || '').trim(); if (!purpose) return [];
+  var hide = lsMap('destHide')[purpose] || [], mine = lsMap('destMap')[purpose] || [];
+  return uniq(mine.concat(topValues(S.allUsage.filter(function (u) { return String(u.purpose || '').trim() === purpose; }).map(function (u) { return u.dest; }), 8)))
+    .filter(function (v) { return hide.indexOf(v) < 0; }).slice(0, 10);
+}
+function rememberDest(purpose, d) {
+  purpose = String(purpose || '').trim(); d = String(d || '').trim(); if (!purpose || !d) return;
+  var m = lsMap('destMap'); m[purpose] = [d].concat((m[purpose] || []).filter(function (v) { return v !== d; })).slice(0, 10);
+  sset('localStorage', 'destMap', JSON.stringify(m));
+  var h = lsMap('destHide'); if (h[purpose]) { h[purpose] = h[purpose].filter(function (v) { return v !== d; }); sset('localStorage', 'destHide', JSON.stringify(h)); }
+}
+function forgetDest(purpose, d) {
+  purpose = String(purpose || '').trim();
+  var m = lsMap('destMap'); if (m[purpose]) { m[purpose] = m[purpose].filter(function (v) { return v !== d; }); sset('localStorage', 'destMap', JSON.stringify(m)); }
+  var h = lsMap('destHide'); h[purpose] = (h[purpose] || []).concat([d]).slice(-40); sset('localStorage', 'destHide', JSON.stringify(h));
+}
+function destChipsInner(purpose) {
+  return destList(purpose).map(function (v) { return '<button type="button" class="qchip" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('');
+}
+function refreshDest(f) {
+  var g = f.querySelector('.qchips[data-field=dest]'); if (!g) return;
+  var pv = f.elements['purpose'].value.trim(); if (g.dataset.p === pv) return; g.dataset.p = pv;
+  g.innerHTML = destChipsInner(pv);
+  var h = f.querySelector('#destHint'); if (h) h.textContent = !pv ? 'เลือกวัตถุประสงค์ก่อน จะมีปลายทางที่เคยไปให้เลือก' : g.children.length ? 'ปลายทางที่เคยไปกับ "' + pv + '" · ไม่มีในรายการให้พิมพ์เพิ่มได้ · กดค้างที่ปุ่มเพื่อลบ' : 'ยังไม่มีปลายทางที่เคยไปกับวัตถุประสงค์นี้ พิมพ์ได้เลย ครั้งต่อไประบบจำให้';
+}
 function chips(field, values) {
   return values.length ? '<div class="qchips" data-field="' + field + '">' + values.map(function (v) { return '<button type="button" class="qchip" data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>' : '';
 }
@@ -715,7 +744,6 @@ function viewTrip(car, t) {
   if (!t) {
     var names = uniq([S.name].concat(Object.keys(S.profiles), topValues(S.allUsage.map(function (u) { return u.name; }), 6))).slice(0, 6);
     var purposes = purposeList();
-    var dests = topValues(S.allUsage.map(function (u) { return u.dest; }), 8);
     var last = car.lastOdo;
     // ทำทีละขั้น: ยังไม่เลือกชื่อคนขับ ขั้นต่อไปจะยังไม่ขึ้น (ดู updateSteps)
     return '<form class="card" id="fCheckout">' +
@@ -730,7 +758,7 @@ function viewTrip(car, t) {
       '<div class="step hide" data-step="3"><label>วัตถุประสงค์การใช้รถ <span class="req">*</span></label>' + chips('purpose', purposes) +
       '<input name="purpose" maxlength="200" required placeholder="แตะเลือกด้านบน หรือพิมพ์เอง">' +
       '<div class="qhint">ระบบจำที่เคยพิมพ์ไว้ให้ · กดค้างที่ปุ่มเพื่อลบ</div></div>' +
-      '<div class="step hide" data-step="4"><label>ปลายทาง / เส้นทาง</label>' + chips('dest', dests) +
+      '<div class="step hide" data-step="4"><label>ปลายทาง / เส้นทาง</label><div class="qchips" data-field="dest"></div><div class="qhint" id="destHint"></div>' +
       '<input name="dest" maxlength="120" placeholder="พิมพ์สถานที่ หรือเลือกจากรายการ">' +
       imageField('ถ่ายรูปหน้าปัดไมล์/สภาพรถ (ถ้ามี)') + '<button type="submit">เบิกรถ</button></div></form>';
   }
@@ -2046,7 +2074,8 @@ function bindForms() {
     });
     updateDriverUI();
   }
-  document.querySelectorAll('.qchips[data-field=purpose]').forEach(function (g) {
+  document.querySelectorAll('.qchips[data-field=purpose], .qchips[data-field=dest]').forEach(function (g) {
+    var isDest = g.dataset.field === 'dest';
     // กดค้างที่วัตถุประสงค์เพื่อลบ (ถามยืนยันก่อน) ลบแล้วหายไปจากรายการในเครื่องนี้
     var tm = 0, held = false, sx = 0, sy = 0;
     var cancel = function () { clearTimeout(tm); };
@@ -2055,9 +2084,9 @@ function bindForms() {
       held = false; sx = e.clientX; sy = e.clientY; clearTimeout(tm);
       tm = setTimeout(function () {
         held = true; c.classList.add('hold'); if (navigator.vibrate) { try { navigator.vibrate(30); } catch (x) {} }
-        askConfirm('ลบ "' + c.dataset.v + '" ออกจากรายการวัตถุประสงค์?\n(ไม่กระทบประวัติการใช้รถที่บันทึกไว้แล้ว)', 'ลบ', false, 'ลบวัตถุประสงค์', 'ยกเลิก').then(function (ok) {
+        askConfirm('ลบ "' + c.dataset.v + '" ออกจากรายการ' + (isDest ? 'ปลายทาง' : 'วัตถุประสงค์') + '?\n(ไม่กระทบประวัติการใช้รถที่บันทึกไว้แล้ว)', 'ลบ', false, isDest ? 'ลบปลายทาง' : 'ลบวัตถุประสงค์', 'ยกเลิก').then(function (ok) {
           c.classList.remove('hold');
-          if (ok) { forgetPurpose(c.dataset.v); c.remove(); toast('ลบแล้ว', 'ok'); }
+          if (ok) { if (isDest) forgetDest(g.closest('form').elements['purpose'].value, c.dataset.v); else forgetPurpose(c.dataset.v); c.remove(); toast('ลบแล้ว', 'ok'); }
         });
       }, 600);
     });
@@ -2373,7 +2402,7 @@ function hook(sel, action, build, okMsg, after, check) {
       var pl = build(d), res = await call(action, pl), fast = applyLocal(action, pl, res);
       if (d.name) { S.name = d.name.trim(); sset('localStorage', 'driverName', S.name); }
       if (d.name && d.phone && d.licenseExp) saveProfile(S.name, d.phone.trim(), d.licenseExp);
-      if (action === 'checkout') { S.forceExtra = false; S.drvLic = {}; rememberPurpose(d.purpose); }
+      if (action === 'checkout') { S.forceExtra = false; S.drvLic = {}; rememberPurpose(d.purpose); rememberDest(d.purpose, d.dest); }
       toast(okMsg || 'บันทึกเรียบร้อย', 'ok');
       after();
       if (fast) { render(); window.scrollTo(0, 0); refreshBg(); } // แสดงผลทันที แล้วค่อยโหลดข้อมูลจริงเบื้องหลัง ไม่ให้ผู้ใช้รอ
