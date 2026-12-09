@@ -675,7 +675,7 @@ function odoDigits(n) {
 }
 function serviceBlock(car) {
   var sv = lastService(car.plate);
-  var head = function (right, cls) { return '<div class="sv-head"><span>' + ic('wrench', 16) + ' เช็คระยะถัดไป</span><b class="' + (cls || '') + '">' + right + '</b></div>'; };
+  var head = function (right, cls) { return '<div class="sv-head"><span>🔧 เช็คระยะถัดไป</span><b class="' + (cls || '') + '">' + right + '</b></div>'; };
   if (!sv) return '<div class="cs-svc">' + head('ยังไม่มีข้อมูล', 'na') + '</div>';
   var nd = daysLeft(sv.nextDate), cur = car.lastOdo === '' ? null : Number(car.lastOdo);
   var hasKm = sv.nextOdo !== '' && sv.odo !== '' && cur !== null && Number(sv.nextOdo) > Number(sv.odo);
@@ -704,7 +704,7 @@ function viewCar() {
     (t ? '<div class="cs-use tap" data-trip="' + esc(t.id) + '"><div class="cu-who">' + ic('idcard', 18) + '<b>' + esc(t.name) + '</b>' + (overdue(t.ts) ? ' <span class="chip">' + overdue(t.ts) + '</span>' : '') + '<span class="cu-go" aria-hidden="true">รายละเอียด ›</span></div>' +
       '<div class="cu-row"><span>ทำอะไร</span><b>' + esc(t.purpose || '-') + '</b></div>' + (t.dest ? '<div class="cu-row"><span>ไปที่</span><b>' + esc(t.dest) + '</b></div>' : '') +
       '<div class="cu-row"><span>เบิกเมื่อ</span><b>' + thTime(t.ts) + '</b></div></div>' : '') +
-    '<div class="cs-odo"><span>ไมล์ล่าสุด</span>' + odoDigits(car.lastOdo) + '<em>กม.</em></div>' +
+    '<div class="cs-odo"><span>🛣️ ไมล์ล่าสุด</span>' + odoDigits(car.lastOdo) + '<em>กม.</em></div>' +
     svc + '</div>';
   h += '<div class="mlist">' +
     (!t && !bookable(car) ? '' : mRow('trip', t ? '🔑' : '🚗', t ? 'คืนรถ' : 'เบิกรถ', t ? 'เบิกโดย ' + esc(t.name) + ' · ' + thTime(t.ts) : 'บันทึกการใช้รถก่อนออกเดินทาง', true)) +
@@ -719,11 +719,8 @@ function viewCar() {
   h += festBanner('sm') || ('<div class="foot">' + (S.logo ? '<div class="foot-logo">' + logoImg() + '</div>' : '') + '<b>' + esc(S.company) + '</b><span>ระบบรถส่วนกลาง</span></div>');
   return h;
 }
-// ไอคอนเมนู: ใช้ไอคอนเส้นแทนอีโมจิสี (ดูเรียบหรูและเข้ากับทุกธีม) ถ้าไม่มีในตารางใช้อีโมจิเดิม
-var EMO_IC = { '🚗': 'car', '🔑': 'car', '📅': 'calendar', '📋': 'info', '🕘': 'clock', '🔧': 'wrench' };
-function menuIc(emo) { return EMO_IC[emo] ? ic(EMO_IC[emo], 26) : emo; }
 function mRow(k, emo, title, sub, primary) {
-  return '<button class="mrow' + (primary ? ' primary' : '') + '" data-act="sub" data-s="' + k + '"><span class="mr-ic">' + menuIc(emo) + '</span><span class="mr-tx"><b>' + title + '</b><span>' + sub + '</span></span><span class="mr-go" aria-hidden="true">›</span></button>';
+  return '<button class="mrow' + (primary ? ' primary' : '') + '" data-act="sub" data-s="' + k + '"><span class="mr-ic">' + emo + '</span><span class="mr-tx"><b>' + title + '</b><span>' + sub + '</span></span><span class="mr-go" aria-hidden="true">›</span></button>';
 }
 
 /* ---------- หน้าย่อยของรถ (แถบด้านบนอยู่ที่เดิม ปัดขวาเพื่อย้อนกลับ) ---------- */
@@ -1450,7 +1447,7 @@ function expChip(d) {
    จอแคบ (≤ 820px) จะแสดงเมนูย่อนี้แทนหน้าแอดมินเต็ม (กด "ใช้หน้าแอดมินแบบเต็ม" เพื่อสลับ) หน้าแอดมินบนคอมมี QR ให้สแกนเปิดบนมือถือ */
 function isMobileAdmin() { return !!(ADMIN_MODE && !S.fullAdmin && window.matchMedia && window.matchMedia('(max-width: 820px)').matches); }
 function mobRow(act, emo, title, sub, extra, primary) {
-  return '<button class="mrow' + (primary ? ' primary' : '') + '" data-act="' + act + '"' + (extra || '') + '><span class="mr-ic">' + menuIc(emo) + '</span><span class="mr-tx"><b>' + title + '</b><span>' + sub + '</span></span><span class="mr-go" aria-hidden="true">›</span></button>';
+  return '<button class="mrow' + (primary ? ' primary' : '') + '" data-act="' + act + '"' + (extra || '') + '><span class="mr-ic">' + emo + '</span><span class="mr-tx"><b>' + title + '</b><span>' + sub + '</span></span><span class="mr-go" aria-hidden="true">›</span></button>';
 }
 function viewAdminMobile() {
   S._wasMob = true;

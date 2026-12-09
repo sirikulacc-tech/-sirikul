@@ -1244,10 +1244,3 @@ svg.vi .tr { fill:#26302b; } svg.vi .rm { fill:#cfd8d3; }
 .tchip { margin:0; min-height:52px; padding:10px; font-size:16px; font-weight:700; background:var(--pri-soft); color:var(--pri); border:1.5px solid color-mix(in srgb, var(--pri) 30%, transparent); box-shadow:none; }
 .tchip:active { background:var(--pri); color:var(--on-pri); }
 #fExpense .rstep.hide { display:none; }
-
-/* ไอคอนเมนูเป็นไอคอนเส้น (สีตามธีม เหมือนสีเดิมของระบบ) */
-.mr-ic { width:46px; height:46px; display:grid; place-items:center; border-radius:14px; background:var(--pri-soft); color:var(--pri); font-size:24px; }
-.mrow.primary .mr-ic { background:rgba(255,255,255,.18); color:#fff; }
-:root[data-theme="dark"] .mrow.primary .mr-ic { color:var(--on-pri); background:rgba(0,0,0,.14); }
-.sv-head span { display:flex; align-items:center; gap:7px; }
-.sv-head span svg { flex:none; margin:0; }
