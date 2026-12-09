@@ -526,7 +526,8 @@ function soonest(c) {
   return best;
 }
 function viewHome() {
-  var h = festBanner('lg') + '<div class="hello">' + (S.logo ? '<div class="hello-logo">' + logoImg() + '</div>' : '') + '<div><span class="co">' + esc(S.company) + '</span><b>สวัสดี' + (S.name ? ' คุณ' + esc(S.name) : '') + '</b><span>' + (poolCars().length ? 'เลือกรถที่ต้องการ หรือสแกน QR ที่รถ' : 'ยังไม่มีรถในระบบ') + '</span></div></div>';
+  var fbn = festBanner('lg'); // มีธีมเทศกาล: แบนเนอร์ (โลโก้ + ชื่อบริษัท) แทนบล็อกโลโก้/ชื่อเดิม ไม่ซ้อนกันสองชุด
+  var h = fbn + '<div class="hello">' + (S.logo && !fbn ? '<div class="hello-logo">' + logoImg() + '</div>' : '') + '<div>' + (fbn ? '' : '<span class="co">' + esc(S.company) + '</span>') + '<b>สวัสดี' + (S.name ? ' คุณ' + esc(S.name) : '') + '</b><span>' + (poolCars().length ? 'เลือกรถที่ต้องการ หรือสแกน QR ที่รถ' : 'ยังไม่มีรถในระบบ') + '</span></div></div>';
   h += installCard();
   if (poolCars().length) {
     h += '<div class="tiles" style="margin-bottom:14px">' + poolCars().map(function (c) {
@@ -1429,7 +1430,8 @@ function viewAdminMobile() {
       (cars.length ? cars.map(function (c) { return mobRow('mobgo', S.mobPick === 'pol' ? '🛡️' : vIcon(c.vtype), esc(c.plate) + (c.model ? ' · ' + esc(c.model) : ''), mobCarSub(c, S.mobPick), ' data-id="' + esc(c.id) + '"'); }).join('') : '<div class="card mute">ยังไม่มีรถในระบบ กดกลับแล้วเลือก "เพิ่มรถใหม่"</div>') + '</div></div>';
     return h;
   }
-  h += festBanner('sm') + '<div class="mob-hero">' + (S.logo ? '<div class="mh-logo">' + logoImg() + '</div>' : '') + '<div><b>แอดมิน · เมนูถ่ายเอกสาร</b><span>ถ่ายรูปเอกสาร ระบบอ่านข้อมูลให้ ตรวจแล้วกดบันทึก</span></div></div>' +
+  var fbm = festBanner('sm');
+  h += fbm + '<div class="mob-hero">' + (S.logo && !fbm ? '<div class="mh-logo">' + logoImg() + '</div>' : '') + '<div><b>แอดมิน · เมนูถ่ายเอกสาร</b><span>ถ่ายรูปเอกสาร ระบบอ่านข้อมูลให้ ตรวจแล้วกดบันทึก</span></div></div>' +
     (S.pinRequired ? '' : '<div class="pinwarn">' + ic('shield', 16) + '<span><b>ยังไม่เปิดรหัสแอดมิน</b> ใครสแกน QR ก็เข้าหน้านี้ได้</span></div>') +
     '<div class="mlist">' +
     mobRow('mobnew', '📷', 'เพิ่มรถใหม่', 'ถ่ายสำเนาทะเบียน ระบบกรอกข้อมูลรถให้', '', true) +

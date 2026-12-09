@@ -285,12 +285,14 @@
 /* ---------- จอแคบ / ลดการเคลื่อนไหว ---------- */
 @media (max-width:520px) {
   .fb { padding-right:14px; gap:12px; }
-  .fb-songkran .gun, .fb-tax .desk, .fb-xmas .pine, .fb-halloween .ghost, .fb-loy .sky, .fb-newyear .fb-year, .fb-cny .cloud { display:none; }
-  .fb-ramadan .lanterns, .fb-eidfitr .mosque, .fb-eidadha .kaaba, .fb-visakha .cands, .fb-lent .candle, .fb-lent .glow, .fb-easter .eggs, .fb-labour .gears { display:none; }
-  .fb-father .mug, .fb-father .rays, .fb-children .blocks, .fb-veg .bowl, .fb-mother .garl { display:none; }
-  .fb-cny .lant.l1 { display:none; } .fb-cny .fb-fu { display:none; }
+  /* ย่อลายตกแต่งให้พอดีจอมือถือแทนการซ่อน (เหลือพื้นที่ขวาราว 35-40% ของแบนเนอร์) */
+  .fb-art .d { max-width:38%; }
+  .fb-art .d.bunt, .fb-art .d.flap { max-width:none; }
+  .fb-father .fb-art .mug, .fb-children .fb-art .blocks, .fb-veg .fb-art .bowl, .fb-tax .fb-art .desk { max-width:26%; }
+  .fb-newyear .fb-year, .fb-father .rays, .fb-cny .lant.l1, .fb-cny .fb-fu { display:none; }
   .fb-tax::before { left:104px; }
   .fb-songkran .drops, .fb-newyear .fws, .fb-valentine .hearts, .fb-halloween .moon { opacity:.55; }
+}
 }
 @media (prefers-reduced-motion: reduce) {
   .fb-father .rays { animation:none !important; }
@@ -310,7 +312,6 @@
 .fb-children .fb-logo { margin-left:18px; }
 .fb-cny .fb-logo { margin-right:26px; }
 @media (max-width:520px) {
-  .fb-halloween .moon { display:none; }
   .fb-valentine .hearts { opacity:.4; }
   .fb-cny .fb-logo { margin-right:18px; }
 }
