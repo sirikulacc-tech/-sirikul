@@ -175,7 +175,8 @@ function api(action, payload) {
     payload = payload || {};
     switch (action) {
       // อ่านข้อมูล (หน้าเว็บนำไปคำนวณเอง)
-      case 'data': return ok_(data_());
+      case 'data': return ok_(dataCached_());
+      case 'getPhoto': return ok_(getPhoto_(payload));
       case 'getRegDoc': return ok_(getRegDoc_(payload));
       case 'getPolicyDoc': return ok_(getPolicyDoc_(payload));
       case 'driverCheck': return ok_(driverCheck_(payload));
@@ -253,6 +254,50 @@ function data_() {
     expenseTypes: EXPENSE_TYPES,
     maintTypes: MAINT_TYPES
   };
+}
+
+// แคชผล data_() ใน CacheService ไว้ 45 วินาที (เลขเวอร์ชัน DATA_VER เปลี่ยนเมื่อมีการเขียน แคชเก่าจึงไม่ถูกใช้)
+// ข้อมูลเกิน 100KB เก็บไม่ได้ ระบบจะข้ามแคชเองแล้วอ่านสดตามปกติ
+function dataCached_() {
+  const cache = CacheService.getScriptCache();
+  const key = 'data_' + dataVer_();
+  try {
+    const hit = cache.get(key);
+    if (hit) return JSON.parse(hit);
+  } catch (e) {}
+  const d = data_();
+  try {
+    const js = JSON.stringify(d);
+    if (js.length < 95000) cache.put(key, js, 45);
+  } catch (e) {}
+  return d;
+}
+
+// ส่งรูปที่คนขับถ่ายไว้ (ไฟล์ส่วนตัวใน Drive) ให้หน้าเว็บเป็น base64 เพราะเปิดลิงก์ Drive ข้ามเว็บไม่ได้
+// ปลอดภัย: รับเฉพาะไฟล์รูปที่อยู่ใต้โฟลเดอร์รูปภาพของระบบเท่านั้น
+function getPhoto_(p) {
+  const id = String(p.id || '');
+  if (!/^[\w-]{10,80}$/.test(id)) throw new Error('รหัสรูปไม่ถูกต้อง');
+  const cache = CacheService.getScriptCache();
+  const ck = 'ph_' + id;
+  try { const hit = cache.get(ck); if (hit) return JSON.parse(hit); } catch (e) {}
+  const file = DriveApp.getFileById(id);
+  const root = PropertiesService.getScriptProperties().getProperty('FOLDER_ID');
+  let inside = false;
+  const it = file.getParents();
+  while (it.hasNext() && !inside) {
+    const par = it.next();
+    if (par.getId() === root) { inside = true; break; }
+    const up = par.getParents();
+    while (up.hasNext()) { if (up.next().getId() === root) { inside = true; break; } }
+  }
+  if (!inside) throw new Error('ไม่พบรูปนี้');
+  const mime = file.getMimeType();
+  if (mime.indexOf('image/') !== 0) throw new Error('ไม่ใช่ไฟล์รูป');
+  if (file.getSize() > 4 * 1024 * 1024) throw new Error('ไฟล์รูปใหญ่เกินไป');
+  const out = { mime: mime, dataUrl: 'data:' + mime + ';base64,' + Utilities.base64Encode(file.getBlob().getBytes()) };
+  try { if (out.dataUrl.length < 95000) cache.put(ck, JSON.stringify(out), 600); } catch (e) {}
+  return out;
 }
 
 // ข้อมูลรถที่ส่งให้ทุกคน: ตัด "เบี้ยประกัน" ออก (ตัวเลขเงิน ดูได้เฉพาะแอดมินผ่าน carPrivate)

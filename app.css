@@ -1218,3 +1218,8 @@ svg.vi .tr { fill:#26302b; } svg.vi .rm { fill:#cfd8d3; }
 
 .boot-slow { margin-top:6px; text-align:center; font-size:14px; line-height:1.55; color:var(--mute); animation:fade .3s ease both; }
 .boot-retry { display:inline-block; width:auto; min-height:0; margin:10px 0 0; padding:9px 26px; border-radius:999px; font-size:15px; }
+
+.pv-load { padding:18px 12px; text-align:center; color:var(--mute); font-size:14px; }
+.pv-load.hide { display:none; }
+.pv-n { flex:none; width:42px; min-width:42px; height:42px; display:grid; place-items:center; padding:0 12px; margin:0; border-radius:50%; border:2px solid var(--line); background:var(--input); color:var(--text); font-weight:700; min-height:0; }
+.pv-n.on { border-color:var(--pri); color:var(--pri); }

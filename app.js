@@ -443,7 +443,11 @@ function render() {
 
 // รูปที่แนบ: กดแล้วเปิดหน้าต่างเล็กแสดงรูปทันที (ไม่เด้งไปถามเปิดด้วยแอป/บัญชี Gmail) แตะรูปเล็กเพื่อดูภาพใหญ่เต็มจอ
 function driveId(u) { var m = /\/d\/([\w-]+)/.exec(u) || /[?&]id=([\w-]+)/.exec(u); return m ? m[1] : ''; }
-function photoSrc(id, w) { return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w; }
+var PHOTO = {};
+function loadPhoto(id) {
+  if (!PHOTO[id]) PHOTO[id] = call('getPhoto', { id: id }).then(function (r) { return r.dataUrl; }).catch(function (e) { delete PHOTO[id]; throw e; });
+  return PHOTO[id];
+}
 function links(s) {
   if (!s) return '';
   var urls = String(s).split('\n').filter(function (u) { return /^https:\/\/(drive|docs)\.google\.com\//.test(u); });
@@ -453,26 +457,36 @@ function links(s) {
   }).join('') + '</div>';
 }
 function openPhoto(urls, i) {
-  var list = urls.map(function (u) { return { url: u, id: driveId(u) }; }), cur = list[i] || list[0];
+  var list = urls.map(function (u) { return { url: u, id: driveId(u) }; }), cur = list[i] || list[0], seq = 0;
   $('#modal').style.display = 'block'; $('#modalClose').style.display = ''; $('#modalClose').textContent = 'ปิด';
   var show = function (k) {
-    cur = list[k];
+    cur = list[k]; var my = ++seq;
     $('#modalBody').innerHTML = '<h2>รูปภาพ' + (list.length > 1 ? ' (' + (k + 1) + '/' + list.length + ')' : '') + '</h2>' +
-      (cur.id ? '<div class="pv-box"><img class="pv-img" alt="รูปที่แนบ" src="' + photoSrc(cur.id, 800) + '"><div class="pv-err hide">โหลดรูปไม่ได้ (อาจต้องเข้าบัญชี Google ที่มีสิทธิ์ดูรูป)</div></div><div class="mute" style="font-size:13px;text-align:center">แตะรูปเพื่อดูภาพใหญ่</div>' : '<div class="pv-err">ไม่พบรูป</div>') +
-      (list.length > 1 ? '<div class="pv-thumbs">' + list.map(function (x, j) { return '<button type="button" class="pv-t' + (j === k ? ' on' : '') + '" data-k="' + j + '"><img alt="" src="' + photoSrc(x.id, 160) + '"></button>'; }).join('') + '</div>' : '') +
+      '<div class="pv-box"><div class="pv-load">กำลังโหลดรูป...</div><div class="pv-err hide">โหลดรูปไม่ได้ ลองใหม่หรือกดเปิดใน Google Drive</div></div>' +
+      '<div class="mute pv-tip hide" style="font-size:13px;text-align:center">แตะรูปเพื่อดูภาพใหญ่</div>' +
+      (list.length > 1 ? '<div class="pv-thumbs">' + list.map(function (x, j) { return '<button type="button" class="pv-n' + (j === k ? ' on' : '') + '" data-k="' + j + '">' + (j + 1) + '</button>'; }).join('') + '</div>' : '') +
       '<a class="pv-open" href="' + esc(cur.url) + '" target="_blank" rel="noopener">เปิดใน Google Drive</a>';
-    var im = $('#modalBody .pv-img');
-    if (im) {
-      im.onerror = function () { im.parentNode.classList.add('bad'); $('#modalBody .pv-err').classList.remove('hide'); im.style.display = 'none'; };
-      im.onclick = function () { bigPhoto(cur.id, cur.url); };
-    }
-    $('#modalBody').querySelectorAll('.pv-t').forEach(function (b) { b.onclick = function () { show(Number(b.dataset.k)); }; });
+    $('#modalBody').querySelectorAll('.pv-n').forEach(function (b) { b.onclick = function () { show(Number(b.dataset.k)); }; });
+    if (!cur.id) { $('#modalBody .pv-load').classList.add('hide'); $('#modalBody .pv-err').classList.remove('hide'); return; }
+    loadPhoto(cur.id).then(function (src) {
+      if (my !== seq) return;
+      var box = $('#modalBody .pv-box'); if (!box) return;
+      var im = document.createElement('img'); im.className = 'pv-img'; im.alt = 'รูปที่แนบ'; im.src = src;
+      im.onclick = function () { bigPhoto(src, cur.url); };
+      box.querySelector('.pv-load').classList.add('hide'); box.appendChild(im);
+      $('#modalBody .pv-tip').classList.remove('hide');
+    }).catch(function () {
+      if (my !== seq) return;
+      var box = $('#modalBody .pv-box'); if (!box) return;
+      box.querySelector('.pv-load').classList.add('hide'); box.querySelector('.pv-err').classList.remove('hide');
+    });
   };
   show(i);
 }
-function bigPhoto(id, url) {
+function bigPhoto(src, url) {
   var v = document.createElement('div'); v.className = 'pv-full';
-  v.innerHTML = '<img alt="รูปที่แนบ" src="' + photoSrc(id, 2000) + '"><button type="button" aria-label="ปิด">✕</button><a href="' + esc(url) + '" target="_blank" rel="noopener">เปิดใน Drive</a>';
+  v.innerHTML = '<img alt="รูปที่แนบ"><button type="button" aria-label="ปิด">✕</button><a href="' + esc(url) + '" target="_blank" rel="noopener">เปิดใน Drive</a>';
+  v.querySelector('img').src = src;
   var close = function () { v.remove(); document.removeEventListener('keydown', esc_); };
   var esc_ = function (e) { if (e.key === 'Escape') close(); };
   v.onclick = function (e) { if (!e.target.closest('a')) close(); };
@@ -2559,8 +2573,19 @@ function startLive() {
   document.addEventListener('visibilitychange', function () { if (!document.hidden) liveTick(); });
   window.addEventListener('focus', liveTick);
 }
+// เก็บข้อมูลล่าสุดไว้ในเครื่อง (เฉพาะหน้าคนขับ) เปิดครั้งต่อไปแสดงทันทีแล้วค่อยโหลดของจริงเบื้องหลัง
+function cacheData(d) { if (ADMIN_MODE) return; try { localStorage.setItem('dataCache', JSON.stringify({ t: Date.now(), d: d })); } catch (e) {} }
+function cachedData() {
+  if (ADMIN_MODE) return null;
+  try { var c = JSON.parse(localStorage.getItem('dataCache') || 'null'); if (c && c.d && c.d.cars && Date.now() - c.t < 7 * 86400000) return c.d; } catch (e) {}
+  return null;
+}
 async function load() {
   var d = await call('data');
+  cacheData(d);
+  applyData(d);
+}
+function applyData(d) {
   S.ver = String(d.ver == null ? '' : d.ver);
   S.company = (d.settings && d.settings.company) || ''; S.logo = (d.settings && d.settings.logo) || '';
   S.themeMode = (d.settings && d.settings.themeMode) || ''; if (window.FEST) FEST.apply();
@@ -2627,7 +2652,9 @@ setTimeout(function () {
   d.innerHTML = '<div>ใช้เวลานานกว่าปกติ กรุณารอสักครู่<br>ถ้าสัญญาณอินเทอร์เน็ตไม่ดี ลองเปลี่ยนจุดหรือกดลองใหม่</div>' + retryBtn();
   b.appendChild(d);
 }, 8000);
-load().then(function () {
+var CACHED = cachedData();
+if (CACHED) { try { applyData(CACHED); } catch (e) { CACHED = null; } }
+(CACHED ? Promise.resolve() : load()).then(function () {
   var hit = ADMIN_MODE ? null : S.cars.filter(function (c) { return (INITIAL_CAR && c.id === INITIAL_CAR) || (!INITIAL_CAR && INITIAL_PLATE && c.plate === INITIAL_PLATE); })[0];
   if (ADMIN_MODE) { startLive(); }
   else if (hit) {
@@ -2637,6 +2664,7 @@ load().then(function () {
   }
   else if (INITIAL_CAR || INITIAL_PLATE) toast('ไม่พบรถคันนี้ในระบบ (อาจถูกนำออกแล้ว) เลือกรถจากหน้าแรกได้', 'err');
   render();
+  if (CACHED) refreshBg();
 }).catch(function (e) {
   $('#hLeft').innerHTML = '<div class="htitle">เข้าใช้งานไม่ได้</div>';
   $('#app').innerHTML = '<div class="card"><h2>เข้าใช้งานไม่ได้</h2>' + esc(e.message) + '<div class="boot-slow" style="margin-top:12px">' + retryBtn() + '</div></div>';
