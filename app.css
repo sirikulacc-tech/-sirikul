@@ -248,6 +248,8 @@
   /* แถบล่าง: ไอคอนที่เลือกอยู่มีพื้นเม็ดยา */
   nav { background:var(--navbg); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
   nav button svg { width:26px; height:26px; }
+  nav button .nem { font-size:25px; line-height:1; opacity:.5; filter:grayscale(.35); transition:opacity .18s, transform .18s; }
+  nav button.on .nem { opacity:1; filter:none; transform:scale(1.08); }
   nav button.on { background:var(--pri-soft); }
   /* หน้าแรก */
   .hello b { font-size:22px; }
