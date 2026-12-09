@@ -83,15 +83,16 @@ function licCardHtml(d) {
 }
 // การ์ดสถานะใบขับขี่ของคนขับที่พบชื่อในระบบ: แสดงเวลาคงเหลือเป็น ปี เดือน วัน ชัดเจน สีตามสถานะ (เขียว/เหลือง/แดง/เทา)
 function licStatusHtml(d) {
-  var n = daysLeft(d), st, title, big, sub, note = '', btn = '';
-  if (n === null) { st = 'na'; title = 'ใบขับขี่'; big = 'ยังไม่มีวันหมดอายุ'; sub = 'ยังไม่เคยบันทึกวันหมดอายุใบขับขี่ของคุณ'; btn = '<button type="button" class="usebtn" data-act="editlic">+ กรอกวันหมดอายุ</button>'; }
-  else if (n < 0) { st = 'bad'; title = 'ใบขับขี่หมดอายุแล้ว'; big = 'เกิน ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); note = 'ไม่ควรขับรถจนกว่าจะต่ออายุ'; btn = '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button>'; }
-  else if (n <= 30) { st = 'warn'; title = 'ใบขับขี่ใกล้หมดอายุ'; big = n === 0 ? 'หมดอายุวันนี้' : 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); note = 'อย่าลืมไปต่อใบขับขี่'; btn = '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button>'; }
-  else { st = 'ok'; title = 'ใบขับขี่ใช้ได้'; big = 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); btn = '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button>'; }
+  var n = daysLeft(d), st, title, big, sub, note = '';
+  var edit = '<button type="button" class="lcs-edit" data-act="editlic" aria-label="แก้ไขวันหมดอายุใบขับขี่" title="แก้ไขวันหมดอายุ">' + ic('edit', 17) + '</button>';
+  if (n === null) { st = 'na'; title = 'ใบขับขี่'; big = 'ยังไม่มีวันหมดอายุ'; sub = 'ยังไม่เคยบันทึกวันหมดอายุใบขับขี่ของคุณ';  }
+  else if (n < 0) { st = 'bad'; title = 'ใบขับขี่หมดอายุแล้ว'; big = 'เกิน ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); note = 'ไม่ควรขับรถจนกว่าจะต่ออายุ';  }
+  else if (n <= 30) { st = 'warn'; title = 'ใบขับขี่ใกล้หมดอายุ'; big = n === 0 ? 'หมดอายุวันนี้' : 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); note = 'อย่าลืมไปต่อใบขับขี่';  }
+  else { st = 'ok'; title = 'ใบขับขี่ใช้ได้'; big = 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d);  }
   var name = $('#fCheckout') && $('#fCheckout').elements['name'] ? $('#fCheckout').elements['name'].value.trim() : '';
   return '<div class="lcs ' + st + '"><div class="lcs-ic">' + ic(st === 'ok' ? 'idcard' : 'idcard', 24) + '</div><div class="lcs-b">' +
     '<div class="lcs-t">' + title + (name ? ' <span>· ' + esc(name) + '</span>' : '') + '</div><div class="lcs-n">' + big + '</div><div class="lcs-s">' + sub + '</div>' +
-    (note ? '<div class="lcs-w">' + note + '</div>' : '') + btn + '</div></div>';
+    (note ? '<div class="lcs-w">' + note + '</div>' : '') + '</div>' + edit + '</div>';
 }
 function licLoadingHtml() { return '<div class="lcs load"><div class="lcs-ic">' + ic('idcard', 24) + '</div><div class="lcs-b"><div class="lcs-t">กำลังตรวจใบขับขี่...</div><div class="lcs-sk"></div></div></div>'; }
 // เบิกรถทีละขั้น: 1 ชื่อ → 2 เลขไมล์ → 3 วัตถุประสงค์ → 4 ปลายทาง/รูป/ปุ่มเบิกรถ
