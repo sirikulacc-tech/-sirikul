@@ -81,6 +81,19 @@ function licCardHtml(d) {
     '<div>หมดอายุ ' + thDateLong(d) + '</div><div class="lc-b">' + (bad ? 'ไม่ควรขับรถจนกว่าจะต่ออายุ' : 'อย่าลืมไปต่อใบขับขี่') + '</div>' +
     '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button></div>';
 }
+// การ์ดสถานะใบขับขี่ของคนขับที่พบชื่อในระบบ: แสดงเวลาคงเหลือเป็น ปี เดือน วัน ชัดเจน สีตามสถานะ (เขียว/เหลือง/แดง/เทา)
+function licStatusHtml(d) {
+  var n = daysLeft(d), st, title, big, sub, note = '', btn = '';
+  if (n === null) { st = 'na'; title = 'ใบขับขี่'; big = 'ยังไม่มีวันหมดอายุ'; sub = 'ยังไม่เคยบันทึกวันหมดอายุใบขับขี่ของคุณ'; btn = '<button type="button" class="usebtn" data-act="editlic">+ กรอกวันหมดอายุ</button>'; }
+  else if (n < 0) { st = 'bad'; title = 'ใบขับขี่หมดอายุแล้ว'; big = 'เกิน ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); note = 'ไม่ควรขับรถจนกว่าจะต่ออายุ'; btn = '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button>'; }
+  else if (n <= 30) { st = 'warn'; title = 'ใบขับขี่ใกล้หมดอายุ'; big = n === 0 ? 'หมดอายุวันนี้' : 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); note = 'อย่าลืมไปต่อใบขับขี่'; btn = '<button type="button" class="usebtn" data-act="editlic">แก้ไขวันหมดอายุ</button>'; }
+  else { st = 'ok'; title = 'ใบขับขี่ใช้ได้'; big = 'อีก ' + ymdSpan(d); sub = 'หมดอายุ ' + thDateLong(d); }
+  var name = $('#fCheckout') && $('#fCheckout').elements['name'] ? $('#fCheckout').elements['name'].value.trim() : '';
+  return '<div class="lcs ' + st + '"><div class="lcs-ic">' + ic(st === 'ok' ? 'idcard' : 'idcard', 24) + '</div><div class="lcs-b">' +
+    '<div class="lcs-t">' + title + (name ? ' <span>· ' + esc(name) + '</span>' : '') + '</div><div class="lcs-n">' + big + '</div><div class="lcs-s">' + sub + '</div>' +
+    (note ? '<div class="lcs-w">' + note + '</div>' : '') + btn + '</div></div>';
+}
+function licLoadingHtml() { return '<div class="lcs load"><div class="lcs-ic">' + ic('idcard', 24) + '</div><div class="lcs-b"><div class="lcs-t">กำลังตรวจใบขับขี่...</div><div class="lcs-sk"></div></div></div>'; }
 // เบิกรถทีละขั้น: 1 ชื่อ → 2 เลขไมล์ → 3 วัตถุประสงค์ → 4 ปลายทาง/รูป/ปุ่มเบิกรถ
 // ขั้นต่อไปขึ้นเมื่อขั้นก่อนหน้าเสร็จ ขึ้นแล้วไม่ซ่อนกลับ (ยกเว้นชื่อไม่ถูกต้อง จะกลับไปขั้นแรก)
 function updateSteps(focus) {
@@ -116,19 +129,19 @@ function updateDriverUI_() {
   if (isKnownDriver(n) && !S.forceExtra) {
     nameEl.setCustomValidity('');
     if ($('#drvExtra').dataset.mode !== 'lic') showDriverExtra(false);
-    put(note, '<span class="cd-ok">✓ พบชื่อในระบบแล้ว ไม่ต้องกรอกข้อมูลเพิ่ม</span>');
-    var paint = function () { put($('#licCard'), licCardHtml(S.drvLic[n])); put($('#licNote'), licCardHtml(S.drvLic[n]) ? '' : licNote(S.drvLic[n])); };
+    put(note, '');
+    var paint = function () { put($('#licCard'), licStatusHtml(S.drvLic[n])); put($('#licNote'), ''); };
     if (S.drvLic[n] !== undefined) paint();
-    else call('driverCheck', { name: n }).then(function (r) {
+    else { put($('#licCard'), licLoadingHtml()); call('driverCheck', { name: n }).then(function (r) {
       S.drvLic[n] = (r && r.licenseExp) || '';
       var cur = $('#fCheckout'); if (cur && cur.elements['name'].value.trim() === n) paint();
-    }).catch(function () { /* เช็กไม่ได้ก็เบิกต่อได้ */ });
+    }).catch(function () { put($('#licCard'), ''); /* เช็กไม่ได้ก็เบิกต่อได้ */ }); }
   } else {
     // ชื่อใหม่: ต้องเพิ่มชื่อ เบอร์โทร และวันหมดอายุใบขับขี่ที่หน้า "เพิ่มชื่อคนขับ" ก่อน แล้วค่อยเบิกรถต่อ
     showDriverExtra(false); put($('#licCard'), ''); put($('#licNote'), '');
     nameEl.setCustomValidity('ยังไม่มีชื่อนี้ในระบบ กรุณากด "เพิ่มชื่อของฉัน" ก่อนเบิกรถ');
-    put(note, '<div class="newdrv-note"><b>ยังไม่มีชื่อ "' + esc(n) + '" ในระบบ</b><span>เพิ่มชื่อ เบอร์โทร และวันหมดอายุใบขับขี่ก่อน (ทำครั้งเดียว) แล้วค่อยเบิกรถต่อ</span>' +
-      '<button type="button" class="small" data-act="newdriver">+ เพิ่มชื่อของฉัน</button></div>');
+    put(note, '<div class="newdrv-note"><b>⚠️ ไม่พบชื่อ "' + esc(n) + '" ในระบบ</b><span>ต้องใส่ข้อมูลก่อนเบิกรถ: <u>ชื่อ เบอร์โทร และวันหมดอายุใบขับขี่</u> (ทำครั้งเดียว ครั้งต่อไปเบิกรถได้เลย)</span>' +
+      '<button type="button" class="small" data-act="newdriver">+ ใส่ข้อมูลชื่อและใบขับขี่</button></div>');
   }
 }
 function nameField(label) {
