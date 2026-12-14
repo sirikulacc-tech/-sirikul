@@ -671,6 +671,7 @@ function viewCar() {
   var h = swipeDots(car) + '<div class="carsum ' + (t ? 'busy' : 'free') + '">' +
     '<div class="cs-top"><div class="cs-ic">' + vIcon(car.vtype) + '</div><div class="cs-name"><b>' + esc(brand) + '</b>' + (rest ? '<span>' + esc(rest) + '</span>' : '') + '</div>' +
     (t ? '<span class="cs-st busy">ถูกเบิกโดย ' + esc(t.name) + '</span>' : bookable(car) ? '<span class="cs-st free">ว่าง พร้อมใช้งาน</span>' : '<span class="cs-st">' + modeShort(car) + '</span>') + '</div>' +
+    (!t && bookable(car) && resvConflict(car.plate, S.name).length ? '<div class="cs-resv">📅 <b>มีคนจองรถคันนี้ไว้</b><br>' + resvConflictTxt(resvConflict(car.plate, S.name)) + '</div>' : '') +
     (t ? '<div class="cs-use tap" data-trip="' + esc(t.id) + '"><div class="cu-who">' + ic('idcard', 18) + '<b>' + esc(t.name) + '</b>' + (overdue(t.ts) ? ' <span class="chip">' + overdue(t.ts) + '</span>' : '') + '<span class="cu-go" aria-hidden="true">รายละเอียด ›</span></div>' +
       '<div class="cu-row"><span>ทำอะไร</span><b>' + esc(t.purpose || '-') + '</b></div>' + (t.dest ? '<div class="cu-row"><span>ไปที่</span><b>' + esc(t.dest) + '</b></div>' : '') +
       '<div class="cu-row"><span>เบิกเมื่อ</span><b>' + thTime(t.ts) + '</b></div></div>' : '') +
@@ -828,7 +829,9 @@ function viewTrip(car, t) {
     var purposes = purposeList();
     var last = car.lastOdo;
     // ทำทีละขั้น: ยังไม่เลือกชื่อคนขับ ขั้นต่อไปจะยังไม่ขึ้น (ดู updateSteps)
+    var rc = resvConflict(car.plate, S.name);
     return '<form class="card" id="fCheckout">' +
+      (rc.length ? '<div class="alert bad">📅 <b>รถคันนี้มีคนจองไว้ช่วงนี้</b><br>' + resvConflictTxt(rc) + '<br><span style="font-weight:500">ถ้าไม่ใช่คุณ ควรติดต่อผู้จองก่อนเบิกรถ</span></div>' : '') +
       '<input type="hidden" name="plate" value="' + esc(car.plate) + '">' +
       '<div class="step" data-step="1"><label>ชื่อคนขับ <span class="req">*</span></label>' + chips('name', names) +
       '<input name="name" list="drivers" maxlength="60" required autocomplete="name" value="' + esc(S.name) + '" placeholder="แตะชื่อด้านบน หรือพิมพ์ชื่อของคุณ">' +
@@ -1058,6 +1061,16 @@ function serviceCard(car, d) {
 
 /* ---------- จองรถล่วงหน้า (ตารางจอง ไม่ผูกกับการเบิกรถ) ---------- */
 function resvOf(plate) { return (S.resv || []).filter(function (r) { return r.plate === plate && r.status === 'active' && String(r.end) > nowStr(); }).sort(function (a, b) { return a.start < b.start ? -1 : 1; }); }
+// การจองที่ทับช่วงนี้ (กำลังใช้อยู่ หรือเริ่มภายใน RESV_LEAD นาที) ของคนอื่น ใช้เตือนก่อนเบิกรถ (ต้องตรงกับ resvConflict_ ใน Code.gs)
+var RESV_LEAD = 120;
+function resvConflict(plate, name) {
+  var d = new Date(Date.now() + RESV_LEAD * 60000), lim = (function () { var y = d.getFullYear(), m = ('0' + (d.getMonth() + 1)).slice(-2), dd = ('0' + d.getDate()).slice(-2); return y + '-' + m + '-' + dd + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); })();
+  var nm = String(name || '').trim();
+  return resvOf(plate).filter(function (r) { return String(r.start) <= lim && String(r.name).trim() !== nm; });
+}
+function resvConflictTxt(l) {
+  return l.map(function (r) { return esc(r.name) + ' · ' + rDate(r) + ' ' + rTime(r) + (r.purpose ? ' (' + esc(r.purpose) + ')' : ''); }).join('<br>');
+}
 function nowStr() { var d = new Date(); return today() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 function rDate(r) { var d = String(r.start).slice(0, 10), t = today(), n = daysLeft(d); return (n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : thDateShort(d)); }
 function thDateShort(d) { var a = d.split('-'); return Number(a[2]) + ' ' + MONTHS_S[Number(a[1]) - 1] + ' ' + String((Number(a[0]) + 543) % 100); }
@@ -2146,10 +2159,11 @@ function bindForms() {
     } catch (e) { toast(e.message, 'err'); }
   });
   var after = function (tab, sub) { return function () { S.hist = {}; S.tab = tab; S.sub = sub || ''; S.lastSheet = ''; try { if (history.state && history.state.sheet) history.replaceState(null, ''); } catch (e) {} }; };
-  hook('#fCheckout', 'checkout', function (d) { var mode = $('#drvExtra').dataset.mode; return { name: d.name, licenseExp: mode ? d.licenseExp : '', plate: d.plate, odoStart: d.odoStart, purpose: d.purpose, dest: d.dest, images: pendingImages }; }, 'เบิกรถเรียบร้อย', after('home'), function (d) {
+  hook('#fCheckout', 'checkout', function (d) { var mode = $('#drvExtra').dataset.mode; return { name: d.name, licenseExp: mode ? d.licenseExp : '', plate: d.plate, odoStart: d.odoStart, purpose: d.purpose, dest: d.dest, images: pendingImages, ackResv: resvConflict(d.plate, d.name).length ? '1' : '' }; }, 'เบิกรถเรียบร้อย', after('home'), function (d) {
     var w = [], car = curCar(), last = car.lastOdo, v = Number(d.odoStart);
     var lic = $('#drvExtra').dataset.mode ? d.licenseExp : (S.drvLic[String(d.name).trim()] || '');
-    var ln = daysLeft(lic);
+    var ln = daysLeft(lic), rc = resvConflict(d.plate, d.name);
+    if (rc.length) w.push('รถคันนี้ถูกจองไว้โดย ' + rc.map(function (r) { return r.name + ' ' + rDate(r) + ' ' + rTime(r); }).join(', ') + '\nถ้าเบิกตอนนี้อาจทำให้ผู้จองไม่มีรถใช้ ควรติดต่อผู้จองก่อน');
     if (ln !== null && ln < 0) w.push('ใบขับขี่หมดอายุแล้ว ' + ymdSpan(lic) + ' (' + thDate(lic) + ') ไม่ควรขับรถจนกว่าจะต่ออายุ');
     if (last !== '' && last != null) {
       if (v < Number(last)) w.push('เลขไมล์ที่กรอก (' + km(v) + ') น้อยกว่าไมล์ล่าสุดของรถ (' + km(last) + ') กรุณาตรวจสอบหน้าปัดอีกครั้ง');

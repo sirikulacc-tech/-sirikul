@@ -339,6 +339,9 @@ function checkout_(p) {
   return lock_(function () {
     const held = readRows_('usage').filter(function (u) { return u.plate === car.plate && u.status === 'open'; })[0];
     if (held) throw new Error('รถคันนี้ถูกเบิกโดย ' + held.name + ' เมื่อ ' + String(held.ts).slice(0, 16) + ' ยังไม่ได้คืน');
+    // มีคนอื่นจองช่วงนี้ไว้ ต้องยืนยันก่อน (หน้าเว็บถามยืนยันแล้วส่ง ackResv)
+    const rc = String(p.ackResv || '') ? [] : resvConflict_(car.plate, name);
+    if (rc.length) throw new Error('รถคันนี้ถูกจองไว้โดย ' + rc.map(function (r) { return r.name + ' ' + String(r.start).slice(11, 16) + '–' + String(r.end).slice(11, 16); }).join(', ') + ' กรุณาติดต่อผู้จองก่อน หรือเปิดหน้านี้ใหม่แล้วกดเบิกซ้ำเพื่อยืนยัน');
     const row = {
       id: Utilities.getUuid(), ts: now_(), plate: car.plate, email: '', name: name,
       odoStart: odoStart, odoEnd: '', purpose: purpose, dest: str_(p.dest, 120), images: links.join('\n'),
@@ -714,6 +717,15 @@ function resvUpcoming_() {
   const from = Utilities.formatDate(new Date(Date.now() - 86400000), TZ, 'yyyy-MM-dd HH:mm');
   return readRows_('reservations').filter(function (r) { return r.status === 'active' && String(r.end) >= from; })
     .sort(function (a, b) { return String(a.start) < String(b.start) ? -1 : 1; });
+}
+// การจองของคนอื่นที่กำลังใช้อยู่ หรือเริ่มภายใน RESV_LEAD_MIN นาที (ต้องตรงกับ resvConflict ใน app.js)
+const RESV_LEAD_MIN = 120;
+function resvConflict_(plate, name) {
+  const nowS = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+  const lim = Utilities.formatDate(new Date(Date.now() + RESV_LEAD_MIN * 60000), TZ, 'yyyy-MM-dd HH:mm');
+  return readRows_('reservations').filter(function (r) {
+    return r.status === 'active' && r.plate === plate && String(r.name).trim() !== String(name).trim() && String(r.start) <= lim && String(r.end) > nowS;
+  });
 }
 function addReservation_(p) {
   const car = findCar_(p.plate);
