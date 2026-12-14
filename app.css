@@ -1237,3 +1237,4 @@ img, video, canvas, select, input, textarea { max-width:100%; }
 /* แจ้งว่ามีคนจองรถคันนี้ไว้ (หน้าเมนูรถ) */
 .cs-resv { margin:10px 0 0; padding:9px 12px; border-radius:12px; background:var(--warn-bg); color:var(--warn); font-size:13.5px; line-height:1.5; }
 .cs-resv b { font-weight:800; }
+.cs-resv.hard { background:var(--bad-bg); color:var(--bad); }
