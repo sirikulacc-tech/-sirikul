@@ -1091,7 +1091,7 @@ function resvSub(car) {
 function nextHour() { var d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return d; }
 function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':00'; }
 /* หน้าจองรถ: แถบเลือกวัน → ตารางเวลาของวันนั้น (ช่องไหนมีใครจอง/ว่าง) → แตะช่องว่างเพื่อจองต่อ */
-var WD_S = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], R_OPEN = 6 * 60, R_CLOSE = 22 * 60, R_DAYS = 2; // แถบวัน: วันนี้ + พรุ่งนี้ + ปุ่ม "วันอื่น" (เลือกวันไกลกว่านี้จากปฏิทิน)
+var WD_S = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], R_OPEN = 6 * 60, R_CLOSE = 22 * 60, R_DAYS = 7; // แถบวัน: 7 วันนับจากวันนี้ + ปุ่ม "วันอื่น" (เลือกวันไกลกว่านี้จากปฏิทิน)
 function ymdOf(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function addDaysS(s, n) { var p = s.split('-'); return ymdOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
 function wdOf(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
