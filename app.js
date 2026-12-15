@@ -1091,7 +1091,7 @@ function resvSub(car) {
 function nextHour() { var d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return d; }
 function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':00'; }
 /* หน้าจองรถ: แถบเลือกวัน → ตารางเวลาของวันนั้น (ช่องไหนมีใครจอง/ว่าง) → แตะช่องว่างเพื่อจองต่อ */
-var WD_S = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], R_OPEN = 6 * 60, R_CLOSE = 22 * 60, R_DAYS = 21;
+var WD_S = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], R_OPEN = 6 * 60, R_CLOSE = 22 * 60, R_DAYS = 2; // แถบวัน: วันนี้ + พรุ่งนี้ + ปุ่ม "วันอื่น" (เลือกวันไกลกว่านี้จากปฏิทิน)
 function ymdOf(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function addDaysS(s, n) { var p = s.split('-'); return ymdOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
 function wdOf(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
@@ -1129,11 +1129,14 @@ function viewResv(car) {
   var h = '';
   if (!S.resvOk) h += '<div class="alert">ระบบจองรถยังใช้ไม่ได้ ต้องให้แอดมินวางโค้ด Apps Script รุ่นใหม่ก่อน</div>';
   // 1) แถบเลือกวัน
-  var strip = '';
-  for (var i = 0; i < R_DAYS; i++) {
-    var d = addDaysS(today(), i), n = resvDay(car.plate, d).length, p = d.split('-');
-    strip += '<button type="button" class="dchip' + (d === sel ? ' on' : '') + (n ? ' has' : '') + '" data-act="rday" data-d="' + d + '"><i>' + (i === 0 ? 'วันนี้' : WD_S[wdOf(d)]) + '</i><b>' + Number(p[2]) + '</b><u>' + (n ? n + ' คิว' : 'ว่าง') + '</u></button>';
-  }
+  var strip = '', days = [];
+  for (var i = 0; i < R_DAYS; i++) days.push(addDaysS(today(), i));
+  if (days.indexOf(sel) < 0) days.push(sel); // วันที่เลือกไกลกว่าแถบ (จากปฏิทินหรือรายการจอง) แสดงเป็นชิปเพิ่ม
+  days.forEach(function (d, i) {
+    var n = resvDay(car.plate, d).length, p = d.split('-');
+    strip += '<button type="button" class="dchip' + (d === sel ? ' on' : '') + (n ? ' has' : '') + '" data-act="rday" data-d="' + d + '"><i>' + (d === today() ? 'วันนี้' : d === addDaysS(today(), 1) ? 'พรุ่งนี้' : WD_S[wdOf(d)]) + '</i><b>' + Number(p[2]) + '</b><u>' + (n ? n + ' คิว' : 'ว่าง') + '</u></button>';
+  });
+  strip += '<button type="button" class="dchip more" data-act="rpick"><i>วันอื่น</i><b>📅</b><u>เลือกวัน</u></button>';
   h += '<div class="card rcal"><h2>ตารางจอง ' + esc(car.plate) + '</h2><div class="dstrip" id="dstrip">' + strip + '</div>';
   // 2) ตารางเวลาของวันที่เลือก
   var segs = [];
@@ -2442,6 +2445,7 @@ function bindForms() {
       }
       else if (a === 'cancel') cancelTrip(b.dataset.id);
       else if (a === 'rday') { resvKeep(); S.rd = b.dataset.d; S.rf = S.rf || {}; render(); resvScrollStrip(); resvHint(); window.scrollTo(0, 0); }
+      else if (a === 'rpick') { var f3 = $('#fResv'); if (f3) { var di = f3.elements.date; try { if (di.showPicker) di.showPicker(); else di.focus(); } catch (e) { di.focus(); } } }
       else if (a === 'rslot') { resvKeep(); S.rf = S.rf || {}; var ws = toMin(b.dataset.s), we = toMin(b.dataset.e); S.rf.startTime = b.dataset.s; S.rf.endTime = fromMin(Math.min(ws + 60, we)); render(); resvScrollStrip(); resvHint(); var fr = $('#fResv'); if (fr) fr.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       else if (a === 'rdur') { var f2 = $('#fResv'); if (f2) { var s2 = toMin(f2.elements.startTime.value || '09:00'); if (b.dataset.h === '9') { s2 = R_OPEN + 120; f2.elements.startTime.value = fromMin(s2); } f2.elements.endTime.value = fromMin(s2 + Number(b.dataset.h) * 60); resvHint(); } }
       else if (a === 'resvcancel') cancelResv(b.dataset.id, false);

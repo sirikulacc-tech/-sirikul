@@ -1266,3 +1266,4 @@ img, video, canvas, select, input, textarea { max-width:100%; }
 .rv-h { margin:10px 2px 2px; font-size:13px; font-weight:800; color:var(--mute); }
 .rv.tap { cursor:pointer; }
 .seg.free { padding:8px 12px; } .seg.free .nm small { display:none; } .seg.free .nm b { font-size:14.5px; color:var(--pri); }
+.dchip { flex:1 0 64px; width:auto; } .dchip.more b { font-size:18px; } .dchip.more u { color:var(--pri); }
