@@ -1090,25 +1090,95 @@ function resvSub(car) {
 }
 function nextHour() { var d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return d; }
 function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':00'; }
+/* หน้าจองรถ: แถบเลือกวัน → ตารางเวลาของวันนั้น (ช่องไหนมีใครจอง/ว่าง) → แตะช่องว่างเพื่อจองต่อ */
+var WD_S = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], R_OPEN = 6 * 60, R_CLOSE = 22 * 60, R_DAYS = 21;
+function ymdOf(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function addDaysS(s, n) { var p = s.split('-'); return ymdOf(new Date(+p[0], +p[1] - 1, +p[2] + n)); }
+function wdOf(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getDay(); }
+function toMin(t) { var a = String(t).split(':'); return (+a[0]) * 60 + (+a[1]); }
+function fromMin(m) { m = Math.max(0, Math.min(1439, m)); return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
+function resvDay(plate, date) { return resvOf(plate).filter(function (r) { return String(r.start).slice(0, 10) === date; }); }
+// ช่วงว่างของวันนั้น (ตัดเวลาที่ผ่านไปแล้วของวันนี้ ปัดขึ้นทีละ 30 นาที)
+function resvFree(plate, date) {
+  var from = R_OPEN;
+  if (date === today()) { var n = new Date(), nm = n.getHours() * 60 + n.getMinutes(); from = Math.max(from, Math.ceil(nm / 30) * 30); }
+  var cur = from, out = [];
+  resvDay(plate, date).forEach(function (r) {
+    var s0 = toMin(String(r.start).slice(11, 16)), e0 = toMin(String(r.end).slice(11, 16));
+    if (s0 - cur >= 30) out.push([cur, s0]);
+    cur = Math.max(cur, e0);
+  });
+  if (R_CLOSE - cur >= 30) out.push([cur, R_CLOSE]);
+  return out;
+}
+function resvClash(plate, date, st, en) {
+  return resvDay(plate, date).filter(function (r) { return toMin(String(r.start).slice(11, 16)) < en && toMin(String(r.end).slice(11, 16)) > st; })[0];
+}
+function resvKeep() { var f = $('#fResv'); if (f) S.rf = { startTime: f.elements.startTime.value, endTime: f.elements.endTime.value, purpose: f.elements.purpose.value, dest: f.elements.dest.value, name: f.elements.name.value }; }
+function resvPick(car) { // วันที่เลือกอยู่: ถ้ายังไม่เลือก ใช้วันนี้ ถ้าวันนี้ไม่มีช่วงว่างเหลือ ไปวันถัดไปที่ว่าง
+  if (S.rd && S.rd >= today()) return S.rd;
+  for (var i = 0; i < R_DAYS; i++) { var d = addDaysS(today(), i); if (resvFree(car.plate, d).length) return d; }
+  return today();
+}
 function viewResv(car) {
-  var list = resvOf(car.plate), nh = nextHour(), sh = hhmm(nh), eh = hhmm(new Date(nh.getTime() + 3600000));
-  var d0 = nh.getDate() === new Date().getDate() ? today() : (function () { var x = new Date(nh); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); })();
+  var list = resvOf(car.plate), sel = S.rd = resvPick(car), fw = resvFree(car.plate, sel), rf = S.rf || {};
+  var dayR = resvDay(car.plate, sel);
+  var dw = fw.filter(function (w) { return w[0] <= 540 && w[1] >= 600; })[0], d0 = dw ? 540 : (fw.length ? fw[0][0] : 540); // เริ่มต้นที่ 09:00 ถ้าว่าง ไม่งั้นช่วงว่างแรก
+  var sTime = rf.startTime || fromMin(d0);
+  var eTime = rf.endTime || fromMin(d0 + 60);
   var h = '';
   if (!S.resvOk) h += '<div class="alert">ระบบจองรถยังใช้ไม่ได้ ต้องให้แอดมินวางโค้ด Apps Script รุ่นใหม่ก่อน</div>';
-  h += '<form class="card xform" id="fResv"><h2>จองรถ ' + esc(car.plate) + '</h2><div class="mute" style="font-size:13px">จองแล้วใช้ได้เลย ไม่ต้องรออนุมัติ ช่วงเวลาที่มีคนจองแล้วจองซ้อนไม่ได้</div>' +
-    '<label>วันที่</label><input name="date" type="date" value="' + d0 + '" min="' + today() + '" required>' +
-    '<div class="xrow2"><div><label>เวลาเริ่ม</label><input name="startTime" type="time" value="' + sh + '" required></div><div><label>เวลาสิ้นสุด</label><input name="endTime" type="time" value="' + eh + '" required></div></div>' +
-    '<label>วัตถุประสงค์ <span class="mute opt">ไม่บังคับ</span></label><input name="purpose" maxlength="200" placeholder="เช่น พบลูกค้า">' +
-    '<label>ปลายทาง <span class="mute opt">ไม่บังคับ</span></label><input name="dest" maxlength="120" placeholder="เช่น สรรพากรพื้นที่บางรัก">' +
-    nameField('ชื่อผู้จอง') + '<button type="submit">จองรถ</button></form>';
-  h += '<div class="card"><h2>รายการจองของรถคันนี้ (' + list.length + ')</h2>' + (list.length ? list.map(function (r) {
-    var mine = S.name && String(r.name) === S.name;
-    return '<div class="rv' + (daysLeft(String(r.start).slice(0, 10)) === 0 ? ' today' : '') + '"><div class="rv-d"><b>' + rDate(r) + '</b><span>' + rTime(r) + '</span></div><div class="rv-i"><b>' + esc(r.name) + '</b>' +
-      '<span>' + esc([r.purpose, r.dest].filter(Boolean).join(' · ') || 'ไม่ระบุวัตถุประสงค์') + '</span></div>' +
-      (r.tripId ? '<span class="chip" style="align-self:center">🔑 กำลังใช้</span>' : mine ? '<button type="button" class="small line" data-act="resvcancel" data-id="' + esc(r.id) + '">ยกเลิก</button>' : '') + '</div>';
+  // 1) แถบเลือกวัน
+  var strip = '';
+  for (var i = 0; i < R_DAYS; i++) {
+    var d = addDaysS(today(), i), n = resvDay(car.plate, d).length, p = d.split('-');
+    strip += '<button type="button" class="dchip' + (d === sel ? ' on' : '') + (n ? ' has' : '') + '" data-act="rday" data-d="' + d + '"><i>' + (i === 0 ? 'วันนี้' : WD_S[wdOf(d)]) + '</i><b>' + Number(p[2]) + '</b><u>' + (n ? n + ' คิว' : 'ว่าง') + '</u></button>';
+  }
+  h += '<div class="card rcal"><h2>ตารางจอง ' + esc(car.plate) + '</h2><div class="dstrip" id="dstrip">' + strip + '</div>';
+  // 2) ตารางเวลาของวันที่เลือก
+  var segs = [];
+  dayR.forEach(function (r) { segs.push({ s: toMin(String(r.start).slice(11, 16)), r: r }); });
+  fw.forEach(function (w) { segs.push({ s: w[0], w: w }); });
+  segs.sort(function (a, b) { return a.s - b.s; });
+  h += '<div class="dtl-h"><b>' + (sel === today() ? 'วันนี้ ' : sel === addDaysS(today(), 1) ? 'พรุ่งนี้ ' : '') + thDateShort(sel) + '</b><span class="mute">' + (dayR.length ? 'จองแล้ว ' + dayR.length + ' คิว' : 'ยังไม่มีคนจอง') + '</span></div>';
+  h += segs.length ? segs.map(function (x) {
+    if (x.r) {
+      var r = x.r, mine = S.name && String(r.name) === S.name;
+      return '<div class="seg busy"><span class="st">' + rTime(r) + '</span><span class="nm"><b>' + esc(r.name) + '</b>' + (r.tripId ? ' <span class="chip">🔑 กำลังใช้</span>' : '') + '<small>' + esc([r.purpose, r.dest].filter(Boolean).join(' · ') || 'ไม่ระบุวัตถุประสงค์') + '</small></span>' +
+        (mine && !r.tripId ? '<button type="button" class="small line" data-act="resvcancel" data-id="' + esc(r.id) + '">ยกเลิก</button>' : '') + '</div>';
+    }
+    return '<button type="button" class="seg free" data-act="rslot" data-s="' + fromMin(x.w[0]) + '" data-e="' + fromMin(x.w[1]) + '"><span class="st">' + fromMin(x.w[0]) + '–' + fromMin(x.w[1]) + '</span><span class="nm"><b>ว่าง</b><small>แตะเพื่อจองช่วงนี้</small></span><span class="go">＋</span></button>';
+  }).join('') : '<div class="mute" style="padding:10px 2px">วันนี้เลยเวลาจองแล้ว เลือกวันถัดไปด้านบน</div>';
+  h += '</div>';
+  // 3) ฟอร์มจอง (เลือกช่วงว่างด้านบนจะกรอกเวลาให้ ปรับด้วยปุ่มระยะเวลาได้)
+  h += '<form class="card xform" id="fResv"><h2>จองรถ</h2>' +
+    '<label>วันที่</label><input name="date" type="date" value="' + sel + '" min="' + today() + '" required>' +
+    '<div class="xrow2"><div><label>เวลาเริ่ม</label><input name="startTime" type="time" step="900" value="' + sTime + '" required></div><div><label>เวลาสิ้นสุด</label><input name="endTime" type="time" step="900" value="' + eTime + '" required></div></div>' +
+    '<div class="durs"><span class="mute">ใช้นาน</span><button type="button" class="dur" data-act="rdur" data-h="1">1 ชม.</button><button type="button" class="dur" data-act="rdur" data-h="2">2 ชม.</button><button type="button" class="dur" data-act="rdur" data-h="4">ครึ่งวัน</button><button type="button" class="dur" data-act="rdur" data-h="9">ทั้งวัน</button></div>' +
+    '<div class="rhint" id="rHint"></div>' +
+    '<label>วัตถุประสงค์ <span class="mute opt">ไม่บังคับ</span></label><input name="purpose" maxlength="200" placeholder="เช่น พบลูกค้า" value="' + esc(rf.purpose || '') + '">' +
+    '<label>ปลายทาง <span class="mute opt">ไม่บังคับ</span></label><input name="dest" maxlength="120" placeholder="เช่น สรรพากรพื้นที่บางรัก" value="' + esc(rf.dest || '') + '">' +
+    nameField('ชื่อผู้จอง') + '<button type="submit">จองรถ</button><div class="mute" style="font-size:13px;margin-top:8px">จองแล้วใช้ได้เลย ไม่ต้องรออนุมัติ ช่วงที่มีคนจองแล้วจองซ้อนไม่ได้ จองเสร็จแล้วเลือกช่วงว่างถัดไปจองต่อได้ทันที</div></form>';
+  // 4) รายการจองทั้งหมดของรถคันนี้ แยกตามวัน แตะเพื่อดูวันนั้น
+  var lastD = '';
+  h += '<div class="card"><h2>การจองที่จะมาถึง (' + list.length + ')</h2>' + (list.length ? list.map(function (r) {
+    var dd = String(r.start).slice(0, 10), head = dd !== lastD ? '<div class="rv-h">' + (rDate(r) === thDateShort(dd) ? rDate(r) : rDate(r) + ' · ' + thDateShort(dd)) + '</div>' : ''; lastD = dd;
+    return head + '<div class="rv tap" data-act="rday" data-d="' + dd + '"><div class="rv-d"><span>' + rTime(r) + '</span></div><div class="rv-i"><b>' + esc(r.name) + (r.tripId ? ' 🔑' : '') + '</b><span>' + esc([r.purpose, r.dest].filter(Boolean).join(' · ') || 'ไม่ระบุวัตถุประสงค์') + '</span></div></div>';
   }).join('') : '<div class="mute">ยังไม่มีการจอง</div>') + '</div>';
   return h;
 }
+// ข้อความบอกสถานะช่วงเวลาที่กรอก (ว่าง/ชนกับใคร) และกันกดจองถ้าชน
+function resvHint() {
+  var f = $('#fResv'), hn = $('#rHint'); if (!f || !hn) return;
+  var plate = S.plate, date = f.elements.date.value, st = toMin(f.elements.startTime.value || '0:0'), en = toMin(f.elements.endTime.value || '0:0'), btn = f.querySelector('button[type=submit]'), ok = false, txt = '';
+  if (!date || !f.elements.startTime.value || !f.elements.endTime.value) txt = '';
+  else if (en <= st) txt = '⚠️ เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม';
+  else if (date === today() && en <= (new Date().getHours() * 60 + new Date().getMinutes())) txt = '⚠️ ช่วงเวลานี้ผ่านไปแล้ว';
+  else { var c = resvClash(plate, date, st, en); if (c) txt = '⚠️ ชนกับการจองของ ' + esc(c.name) + ' (' + rTime(c) + ')'; else { ok = true; var m = en - st; txt = '✓ ว่าง · ' + fromMin(st) + '–' + fromMin(en) + ' (' + (m >= 60 ? Math.floor(m / 60) + ' ชม.' + (m % 60 ? ' ' + (m % 60) + ' นาที' : '') : m + ' นาที') + ')'; } }
+  hn.className = 'rhint' + (txt ? (ok ? ' ok' : ' bad') : ''); hn.innerHTML = txt;
+  if (btn) btn.disabled = !!txt && !ok;
+}
+function resvScrollStrip() { var st = $('#dstrip'), on = st && st.querySelector('.on'); if (on) st.scrollLeft = on.offsetLeft - (st.clientWidth - on.offsetWidth) / 2; }
 async function cancelResv(id, admin) {
   var r = (S.resv || []).filter(function (x) { return x.id === id; })[0];
   var ok = await askConfirm('ยกเลิกการจอง ' + (r ? r.plate + ' ' + rDate(r) + ' ' + rTime(r) + ' ของ ' + r.name : '') + ' ?', 'ยกเลิกการจอง');
@@ -2188,8 +2258,14 @@ function bindForms() {
     var dist = Number(d.odoEnd) - Number(t.odoStart);
     return dist > TRIP_MAX ? 'ระยะทางเที่ยวนี้ ' + km(dist) + ' กม. มากผิดปกติ กรุณาตรวจสอบเลขไมล์อีกครั้ง' : '';
   });
-  hook('#fResv', 'addReservation', function (d) { return { name: d.name, plate: S.plate, date: d.date, startTime: d.startTime, endTime: d.endTime, purpose: d.purpose, dest: d.dest }; },
-    'จองรถเรียบร้อย', function () { S.sub = 'resv'; S.lastSheet = 'resv'; });
+  var fRv = $('#fResv');
+  if (fRv) {
+    fRv.addEventListener('input', resvHint);
+    fRv.elements.date.addEventListener('change', function () { resvKeep(); S.rd = fRv.elements.date.value; render(); resvScrollStrip(); resvHint(); });
+    resvScrollStrip(); resvHint();
+  }
+  hook('#fResv', 'addReservation', function (d) { S.rNext = d.endTime; return { name: d.name, plate: S.plate, date: d.date, startTime: d.startTime, endTime: d.endTime, purpose: d.purpose, dest: d.dest }; },
+    'จองรถเรียบร้อย', function () { S.sub = 'resv'; S.lastSheet = 'resv'; var ne = S.rNext || ''; S.rf = { purpose: '', dest: '', startTime: ne, endTime: ne ? fromMin(toMin(ne) + 60) : '' }; });
   hook('#fMaint', 'addMaintenance', function (d) {
     return { name: d.name, plate: S.plate, date: d.date, type: d.type, detail: d.detail, odo: d.odo, shop: d.shop, cost: d.cost, nextDate: d.nextDate, nextOdo: d.nextOdo, images: pendingImages };
   }, 'บันทึกประวัติซ่อมบำรุงแล้ว', function () { S.hist = {}; S.tab = 'car'; S.sub = 'maint'; S.mopen = false; S.mdef = ''; });
@@ -2365,6 +2441,9 @@ function bindForms() {
         });
       }
       else if (a === 'cancel') cancelTrip(b.dataset.id);
+      else if (a === 'rday') { resvKeep(); S.rd = b.dataset.d; S.rf = S.rf || {}; render(); resvScrollStrip(); resvHint(); window.scrollTo(0, 0); }
+      else if (a === 'rslot') { resvKeep(); S.rf = S.rf || {}; var ws = toMin(b.dataset.s), we = toMin(b.dataset.e); S.rf.startTime = b.dataset.s; S.rf.endTime = fromMin(Math.min(ws + 60, we)); render(); resvScrollStrip(); resvHint(); var fr = $('#fResv'); if (fr) fr.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else if (a === 'rdur') { var f2 = $('#fResv'); if (f2) { var s2 = toMin(f2.elements.startTime.value || '09:00'); if (b.dataset.h === '9') { s2 = R_OPEN + 120; f2.elements.startTime.value = fromMin(s2); } f2.elements.endTime.value = fromMin(s2 + Number(b.dataset.h) * 60); resvHint(); } }
       else if (a === 'resvcancel') cancelResv(b.dataset.id, false);
       else if (a === 'resvcancel_a') cancelResv(b.dataset.id, true);
       else if (a === 'runreport') runReport(b);
