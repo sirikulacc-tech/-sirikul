@@ -700,7 +700,7 @@ function subPage(car, t) {
   var body = S.sub === 'trip' ? viewTrip(car, t) : S.sub === 'newdriver' ? viewNewDriver() : S.sub === 'history' ? viewHistory(car) : S.sub === 'info' ? viewInfo(car) : S.sub === 'resv' ? viewResv(car) : viewMaint(car);
   var anim = S.lastSheet === S.sub ? '' : ' slidein'; S.lastSheet = S.sub;
   return '<div class="subpage' + anim + '">' + (S.sub === 'newdriver' ? '<button class="backlink" data-act="sub" data-s="trip">← กลับไปเบิกรถ</button>' : '<button class="backlink" data-act="closesheet">← กลับเมนูรถ</button>') +
-    '<h2 class="sp-title">' + title + '</h2>' + (S.sub === 'history' ? swipeDots(car) : '') + body + '<div class="swipe-hint">ปัดขวาเพื่อย้อนกลับ</div></div>';
+    '<h2 class="sp-title">' + title + '</h2>' + (S.sub === 'history' || S.sub === 'resv' ? swipeDots(car) : '') + body + '<div class="swipe-hint">ปัดขวาเพื่อย้อนกลับ</div></div>';
 }
 function openSheet(k) {
   S.sub = k; S.mopen = false; S.mdef = '';
@@ -718,7 +718,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.
 (function () {
   var sx = 0, sy = 0, st = 0, on = false;
   document.addEventListener('touchstart', function (e) {
-    on = !ADMIN_MODE && S.tab === 'car' && !!S.sub && e.touches.length === 1 && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+    on = !ADMIN_MODE && S.tab === 'car' && !!S.sub && e.touches.length === 1 && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !(swipeSub() && e.target.closest('#hLeft')); // ปัดที่ป้ายทะเบียนในหน้าที่เปลี่ยนรถได้ = เปลี่ยนรถ ไม่ใช่ย้อนกลับ
     if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
@@ -729,6 +729,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.
 })();
 /* ---------- ปัดซ้าย/ขวาที่หัวทะเบียนเพื่อเปลี่ยนรถ ---------- */
 // รถที่ปัดสลับได้: รถที่เบิกได้ทุกคัน + คันที่เปิดอยู่ (รถกรรมการ/ไม่ต้องเบิก ไม่โผล่ให้ปัดไปหา)
+function swipeSub() { return !S.sub || S.sub === 'history' || S.sub === 'resv'; } // หน้าที่ปัดป้ายทะเบียนเปลี่ยนรถได้
 function swipeCars() { var cur = curCar(); return S.cars.filter(function (c) { return bookable(c) || (cur && c.id === cur.id); }); }
 function swipeDots(car) {
   var list = swipeCars(); if (list.length < 2) return '';
@@ -747,7 +748,7 @@ function switchCar(dir) {
 (function () {
   var sx = 0, sy = 0, st = 0, on = false;
   document.addEventListener('touchstart', function (e) {
-    on = !ADMIN_MODE && S.tab === 'car' && (!S.sub || S.sub === 'history') && e.touches.length === 1 && !!e.target.closest('#hLeft') && S.cars.length > 1;
+    on = !ADMIN_MODE && S.tab === 'car' && swipeSub() && e.touches.length === 1 && !!e.target.closest('#hLeft') && S.cars.length > 1;
     if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); }
   }, { passive: true });
   document.addEventListener('touchend', function (e) {
@@ -1137,7 +1138,7 @@ function viewResv(car) {
     strip += '<button type="button" class="dchip' + (d === sel ? ' on' : '') + (n ? ' has' : '') + '" data-act="rday" data-d="' + d + '"><i>' + (d === today() ? 'วันนี้' : d === addDaysS(today(), 1) ? 'พรุ่งนี้' : WD_S[wdOf(d)]) + '</i><b>' + Number(p[2]) + '</b><u>' + (n ? n + ' คิว' : 'ว่าง') + '</u></button>';
   });
   strip += '<button type="button" class="dchip more" data-act="rpick"><i>วันอื่น</i><b>📅</b><u>เลือกวัน</u></button>';
-  h += '<div class="card rcal"><h2>ตารางจอง ' + esc(car.plate) + '</h2><div class="dstrip" id="dstrip">' + strip + '</div>';
+  h += '<div class="card rcal"><h2>ตารางจอง ' + esc(car.plate) + '</h2><div class="mute" style="font-size:13px;margin:-4px 0 8px">ปัดที่ป้ายทะเบียนด้านบนเพื่อดูคันอื่น วันที่เลือกไว้จะไม่เปลี่ยน</div><div class="dstrip" id="dstrip">' + strip + '</div>';
   // 2) ตารางเวลาของวันที่เลือก
   var segs = [];
   dayR.forEach(function (r) { segs.push({ s: toMin(String(r.start).slice(11, 16)), r: r }); });
