@@ -3,21 +3,21 @@
    ธีมโหมดมืดดูได้เหมือนกัน เพราะแบนเนอร์มีพื้นของตัวเอง เอฟเฟกต์ปิดได้และปิดเองเมื่อผู้ใช้ตั้งค่าลดการเคลื่อนไหว */
 
 /* ---------- โครงร่วม ---------- */
-.fb { position:relative; display:flex; align-items:center; gap:16px; min-height:136px; padding:16px 22px 16px 20px; margin:0 0 14px; border-radius:22px; overflow:hidden; isolation:isolate; color:#fff; box-shadow:0 14px 30px -18px rgba(0,0,0,.6); }
-.fb-sm { min-height:86px; padding:10px 14px; gap:12px; border-radius:18px; margin:0; }
+.fb { position:relative; display:flex; align-items:center; gap:16px; min-height:104px; padding:10px 22px 10px 20px; margin:0 0 12px; border-radius:20px; overflow:hidden; isolation:isolate; color:#fff; box-shadow:0 14px 30px -18px rgba(0,0,0,.6); }
+.fb-sm { min-height:68px; padding:6px 12px; gap:10px; border-radius:16px; margin:0; }
 .fb-art { position:absolute; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
 .fb-art .d { position:absolute; display:block; pointer-events:none; }
-.fb-logo { position:relative; flex:none; width:84px; height:84px; z-index:2; margin-left:6px; }
-.fb-sm .fb-logo { width:58px; height:58px; margin-left:4px; }
+.fb-logo { position:relative; flex:none; width:64px; height:64px; z-index:2; margin-left:6px; }
+.fb-sm .fb-logo { width:46px; height:46px; margin-left:4px; }
 .fb-logoin { position:absolute; inset:0; z-index:1; display:grid; place-items:center; border-radius:50%; background:#fff; overflow:hidden; box-shadow:0 5px 14px rgba(0,0,0,.38); }
 .fb-logoin img { width:84%; height:84%; object-fit:contain; display:block; }
 .fb-s { font:800 36px/1 'Kanit',sans-serif; color:#047857; }
 .fb-acc { position:absolute; left:-25%; top:-25%; width:150%; height:150%; overflow:visible; pointer-events:none; }
 .fb-acc.back { z-index:0; } .fb-acc.front { z-index:2; }
 .fb-word { position:relative; z-index:2; display:flex; flex-direction:column; min-width:0; line-height:1; }
-.fb-word b { font-size:clamp(30px, 8.4vw, 44px); font-weight:700; white-space:nowrap; }
-.fb-word i { font-style:normal; font-size:clamp(14px, 3.6vw, 18px); white-space:nowrap; }
-.fb-sm .fb-word b { font-size:27px; } .fb-sm .fb-word i { font-size:12.5px; }
+.fb-word b { font-size:clamp(26px, 7.4vw, 38px); font-weight:700; white-space:nowrap; }
+.fb-word i { font-style:normal; font-size:clamp(13px, 3.4vw, 17px); white-space:nowrap; }
+.fb-sm .fb-word b { font-size:22px; } .fb-sm .fb-word i { font-size:11.5px; }
 .fb svg { overflow:visible; }
 
 /* ---------- 💦 สงกรานต์: ลายเสื้อดอก + ตัวอักษรบับเบิล + ปืนฉีดน้ำ ---------- */
@@ -74,9 +74,9 @@
 
 /* ---------- 🎃 ฮาโลวีน: ตัวอักษรเมือกหยด แมงมุมห้อย ค้างคาว ---------- */
 .fb-halloween { background:radial-gradient(90% 130% at 80% 30%, #4d1a70 0%, #230a38 52%, #0d0214 100%); }
-.fb-halloween .fb-word b { font-family:'Creepster',cursive; font-weight:400; font-size:clamp(32px, 9vw, 48px); color:#ff7a1a; letter-spacing:3px; text-shadow:0 3px 0 #5a1d00, 0 0 18px rgba(255,122,26,.5); }
+.fb-halloween .fb-word b { font-family:'Creepster',cursive; font-weight:400; font-size:clamp(28px, 8vw, 40px); color:#ff7a1a; letter-spacing:3px; text-shadow:0 3px 0 #5a1d00, 0 0 18px rgba(255,122,26,.5); }
 .fb-halloween .fb-word i { font-family:'Creepster',cursive; color:#9be564; letter-spacing:6px; font-size:clamp(15px, 4vw, 20px); margin-top:2px; text-shadow:0 0 10px rgba(155,229,100,.55); }
-.fb-halloween .fb-word .drips { width:100%; height:32px; margin-top:3px; overflow:visible; }
+.fb-halloween .fb-word .drips { width:100%; height:24px; margin-top:2px; overflow:visible; }
 .fb-halloween .dr { transform-box:fill-box; transform-origin:50% 0; animation:hwdrip 3.4s ease-in-out infinite; }
 @keyframes hwdrip { 0%,100% { transform:scaleY(.65); } 50% { transform:scaleY(1.2); } }
 .fb-halloween .moon { right:0; top:0; height:100%; width:auto; }
@@ -91,8 +91,8 @@
 @keyframes hwgh { from { transform:translateY(0) rotate(-6deg); } to { transform:translateY(-9px) rotate(6deg); } }
 
 /* ---------- 🎄 คริสต์มาส: ผ้าถักสเวตเตอร์ ชื่อบริษัทเป็นแพทช์ปักด้าย ---------- */
-.fb-xmas { background-color:#b01223; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='32'%3E%3Cg fill='none' stroke='%23f4efe0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='.9'%3E%3Cpath d='M0 6l7 6l7-6l7 6l7-6l7 6l7-6l7 6'/%3E%3Cpath d='M0 26l7-6l7 6l7-6l7 6l7-6l7 6l7-6l7 6'/%3E%3Cpath d='M28 11l5 5l-5 5l-5-5z'/%3E%3Cpath d='M28 8v-3M28 24v3M20 16h-3M36 16h3'/%3E%3C/g%3E%3Ccircle cx='7' cy='16' r='1.6' fill='%23f4efe0'/%3E%3Ccircle cx='49' cy='16' r='1.6' fill='%23f4efe0'/%3E%3C/svg%3E"), repeating-linear-gradient(90deg, rgba(0,0,0,.17) 0 2px, transparent 2px 6px); background-size:56px 32px, auto; background-position:center 38px, 0 0; background-repeat:repeat-x, repeat; padding-top:24px; padding-bottom:22px; }
-.fb-xmas .fb-word { background:#f6f0de; padding:9px 18px 11px; border-radius:12px; transform:rotate(-2deg); border:2px dashed #b01223; outline:4px solid #f6f0de; box-shadow:0 8px 14px -6px rgba(0,0,0,.5); }
+.fb-xmas { background-color:#b01223; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='32'%3E%3Cg fill='none' stroke='%23f4efe0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='.9'%3E%3Cpath d='M0 6l7 6l7-6l7 6l7-6l7 6l7-6l7 6'/%3E%3Cpath d='M0 26l7-6l7 6l7-6l7 6l7-6l7 6l7-6l7 6'/%3E%3Cpath d='M28 11l5 5l-5 5l-5-5z'/%3E%3Cpath d='M28 8v-3M28 24v3M20 16h-3M36 16h3'/%3E%3C/g%3E%3Ccircle cx='7' cy='16' r='1.6' fill='%23f4efe0'/%3E%3Ccircle cx='49' cy='16' r='1.6' fill='%23f4efe0'/%3E%3C/svg%3E"), repeating-linear-gradient(90deg, rgba(0,0,0,.17) 0 2px, transparent 2px 6px); background-size:56px 32px, auto; background-position:center 38px, 0 0; background-repeat:repeat-x, repeat; padding-top:10px; padding-bottom:10px; }
+.fb-xmas .fb-word { background:#f6f0de; padding:6px 16px 8px; border-radius:12px; transform:rotate(-2deg); border:2px dashed #b01223; outline:3px solid #f6f0de; box-shadow:0 8px 14px -6px rgba(0,0,0,.5); }
 .fb-xmas .fb-word b { font-family:'Mountains of Christmas',cursive; font-size:clamp(28px, 7.4vw, 38px); color:#b01223; letter-spacing:1px; }
 .fb-xmas .fb-word i { font-family:'Mountains of Christmas',cursive; font-weight:700; color:#1f7a3f; font-size:clamp(14px, 3.6vw, 19px); margin-top:3px; letter-spacing:1px; }
 .fb-xmas .ball { top:6px; width:24px; height:auto; transform-origin:50% 0; animation:xmsw 3.2s ease-in-out infinite alternate; z-index:2; }
@@ -306,10 +306,18 @@
 .fb-tax .fb-fx, .fb-valentine .fb-fx { background:rgba(0,0,0,.18); }
 
 /* หมวก/ของที่ยื่นเหนือโลโก้ต้องไม่ถูกตัดขอบ */
-.fb-newyear .fb-logo, .fb-xmas .fb-logo, .fb-halloween .fb-logo, .fb-valentine .fb-logo, .fb-children .fb-logo, .fb-veg .fb-logo, .fb-mother .fb-logo, .fb-father .fb-logo, .fb-visakha .fb-logo, .fb-lent .fb-logo, .fb-easter .fb-logo, .fb-labour .fb-logo, .fb-ramadan .fb-logo, .fb-eidfitr .fb-logo, .fb-eidadha .fb-logo { margin-top:16px; }
+.fb-newyear .fb-logo, .fb-xmas .fb-logo, .fb-halloween .fb-logo, .fb-valentine .fb-logo, .fb-children .fb-logo, .fb-veg .fb-logo, .fb-mother .fb-logo, .fb-father .fb-logo, .fb-visakha .fb-logo, .fb-lent .fb-logo, .fb-easter .fb-logo, .fb-labour .fb-logo, .fb-ramadan .fb-logo, .fb-eidfitr .fb-logo, .fb-eidadha .fb-logo { margin-top:12px; }
 .fb-children .fb-logo { margin-left:18px; }
 .fb-cny .fb-logo { margin-right:26px; }
 @media (max-width:520px) {
   .fb-valentine .hearts { opacity:.4; }
   .fb-cny .fb-logo { margin-right:18px; }
 }
+
+/* แบนเนอร์แบบเล็ก (หน้ารถ) ให้บางลง: ปรับตัวหนังสือและกล่องของธีมที่ขนาดใหญ่กว่าปกติ */
+.fb-sm .fb-logo { margin-top:10px; }
+.fb-sm.fb-xmas .fb-word { padding:4px 12px 5px; outline-width:2px; }
+.fb-sm.fb-xmas .fb-word b { font-size:24px; } .fb-sm.fb-xmas .fb-word i { font-size:12px; margin-top:1px; }
+.fb-sm.fb-halloween .fb-word b { font-size:24px; letter-spacing:2px; } .fb-sm.fb-halloween .fb-word i { font-size:11px; letter-spacing:4px; }
+.fb-sm.fb-halloween .fb-word .drips { height:14px; }
+.fb-sm.fb-tax .fb-word b { font-size:28px; } .fb-sm.fb-tax .fb-word i { font-size:16px; margin-top:1px; }
