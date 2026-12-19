@@ -273,6 +273,7 @@ function setTheme(t, save) {
   if (save) { try { localStorage.setItem('theme', t); } catch (e) { /* เบราว์เซอร์บล็อกที่เก็บข้อมูล ใช้ได้เฉพาะรอบนี้ */ } }
   setThemeColor();
   var tb = $('#themeBtn');
+  document.querySelectorAll('.thmq-t').forEach(function (b) { b.innerHTML = ic(t === 'dark' ? 'sun' : 'moon', 16); });
   if (tb) { tb.innerHTML = ic(t === 'dark' ? 'sun' : 'moon', 18); tb.setAttribute('aria-label', t === 'dark' ? 'เปลี่ยนเป็นโหมดปกติ' : 'เปลี่ยนเป็นโหมดมืด'); }
 }
 
@@ -758,9 +759,13 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.
 // รถที่ปัดสลับได้: รถที่เบิกได้ทุกคัน + คันที่เปิดอยู่ (รถกรรมการ/ไม่ต้องเบิก ไม่โผล่ให้ปัดไปหา)
 function swipeSub() { return !S.sub || S.sub === 'history' || S.sub === 'resv'; } // หน้าที่ปัดป้ายทะเบียนเปลี่ยนรถได้
 function swipeCars() { var cur = curCar(); return S.cars.filter(function (c) { return bookable(c) || (cur && c.id === cur.id); }); }
+// แถวใต้แถบหัวหน้ารถ: จุดบอกลำดับรถ (ถ้ามีหลายคัน) + ปุ่มปรับธีมสว่าง/มืด (และเต็มจอถ้าเครื่องรองรับ) ที่ย้ายมาจากมุมขวาบนของแถบหัว
 function swipeDots(car) {
-  var list = swipeCars(); if (list.length < 2) return '';
-  return '<div class="cdots" aria-hidden="true">' + list.map(function (c) { return '<i class="' + (c.id === car.id ? 'on' : '') + '"></i>'; }).join('') + '<span>ปัดที่ป้ายทะเบียนเพื่อเปลี่ยนรถ</span></div>';
+  var list = swipeCars(), dark = document.documentElement.getAttribute('data-theme') === 'dark', fsb = $('#fsBtn');
+  var btns = '<div class="cbtns noprint">' + (fsb && !fsb.classList.contains('hide') ? '<button type="button" class="thmq" data-act="fsbtn" aria-label="เต็มจอ">' + ic('expand', 16) + '</button>' : '') +
+    '<button type="button" class="thmq thmq-t" data-act="themebtn" aria-label="สลับโหมดมืด/ปกติ">' + ic(dark ? 'sun' : 'moon', 16) + '</button></div>';
+  var dots = list.length < 2 ? '' : '<div class="cdots" aria-hidden="true">' + list.map(function (c) { return '<i class="' + (c.id === car.id ? 'on' : '') + '"></i>'; }).join('') + '<span>ปัดที่ป้ายทะเบียนเพื่อเปลี่ยนรถ</span></div>';
+  return '<div class="cbar">' + dots + btns + '</div>';
 }
 function switchCar(dir) {
   var list = swipeCars(); if (list.length < 2) return;
@@ -2441,6 +2446,8 @@ function bindForms() {
       else if (a === 'dfst') { S.df.st = b.dataset.s; render(); }
       else if (a === 'kpigo') { kpiGo(b.dataset.k); }
       else if (a === 'phoneqr') showPhoneQr();
+      else if (a === 'themebtn') { e.stopPropagation(); setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true); }
+      else if (a === 'fsbtn') { e.stopPropagation(); toggleFull(); }
       else if (a === 'fxtoggle') { e.stopPropagation(); FEST.setFx(!FEST.fxOff()); render(); }
       else if (a === 'thmpick') { S.thmSel = b.dataset.id; S.themeMode = S.thmSel; FEST.apply(); render(); }
       else if (a === 'thmsave') saveTheme(b);
