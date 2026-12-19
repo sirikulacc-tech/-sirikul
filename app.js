@@ -510,6 +510,29 @@ function imageField(label) {
   return '<label>' + esc(label || 'แนบรูป') + ' (ไม่เกิน 5 รูป)</label>' +
     '<input type="file" id="imgs" accept="image/*" multiple><div class="thumbs" id="thumbs"></div>';
 }
+/* ---------- ต่ออายุ พ.ร.บ./ภาษี/ประกัน: รายการใกล้ครบ + ปุ่มลัดไปเว็บตรวจสถานะ (ไม่ดึงข้อมูลอัตโนมัติ เพราะไม่มี API สาธารณะ) ---------- */
+var DLT_URL = 'https://eservice.dlt.go.th/', OIC_URL = 'https://www.oic.or.th/';
+function dueItems(c) {
+  return [['พ.ร.บ.', c.actExp, 'act'], ['ภาษีรถ', c.taxExp, 'tax'], ['ประกันภัย', c.insExp, 'ins']].map(function (x) { return { k: x[2], name: x[0], d: x[1], n: daysLeft(x[1]) }; })
+    .filter(function (x) { return x.n !== null && x.n <= 30; }).sort(function (a, b) { return a.n - b.n; });
+}
+var RENEW_TIP = {
+  act: 'ต่อ พ.ร.บ. กับบริษัทประกันก่อน เพราะใช้เป็นหลักฐานตอนต่อภาษี',
+  tax: 'ต่อภาษีล่วงหน้าได้ไม่เกิน 90 วันก่อนหมด ต้องมี พ.ร.บ.ที่ยังไม่หมดอายุ รถอายุเกิน 7 ปีต้องตรวจสภาพที่ ตรอ. ก่อน',
+  ins: 'ติดต่อบริษัทประกันหรือตัวแทนเพื่อต่อกรมธรรม์ก่อนวันหมด'
+};
+function renewCard(car) {
+  var it = dueItems(car); if (!it.length) return '';
+  return '<div class="card renewcard"><h2>ใกล้ต่ออายุ</h2>' + it.map(function (x) {
+    return '<div class="rn-row ' + (x.n < 0 ? 'bad' : 'warn') + '"><div class="rn-h"><b>' + x.name + '</b><span class="chip ' + (x.n < 0 ? 'bad' : 'warn') + '">' + (x.n < 0 ? 'เกินมา ' + (-x.n) + ' วัน' : 'อีก ' + x.n + ' วัน') + '</span></div><div class="rn-t">' + RENEW_TIP[x.k] + '</div></div>';
+  }).join('') + '<div class="mute" style="font-size:13px;margin-top:8px">ต่อแล้วแจ้งแอดมินให้ถ่ายเอกสารใหม่ (ใบเสร็จภาษี/กรมธรรม์) ระบบจะอ่านวันที่ให้เอง</div></div>';
+}
+function checkCard(car) {
+  return '<div class="card chkcard"><h2>ตรวจสถานะออนไลน์</h2><div class="mute" style="font-size:13px;margin-bottom:8px">เปิดเว็บทางการแล้วกรอกทะเบียนเพื่อเทียบวันที่จริงกับที่บันทึกไว้ ระบบดึงข้อมูลจากเว็บเหล่านี้เองไม่ได้</div>' +
+    '<div class="chk-btns"><button type="button" class="line" data-act="copyplate">คัดลอกทะเบียน ' + esc(car.plate) + '</button>' +
+    '<a class="btnlink" href="' + DLT_URL + '" target="_blank" rel="noopener">กรมการขนส่งทางบก (ภาษีรถ)</a>' +
+    '<a class="btnlink" href="' + OIC_URL + '" target="_blank" rel="noopener">คปภ. (พ.ร.บ./ประกันภัย)</a></div></div>';
+}
 function expClass(d) {
   if (!d) return '';
   var t = today(), lim = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
@@ -1250,7 +1273,7 @@ function viewInfo(car) {
     '<div class="card info-main"><h2>ข้อมูลรถ</h2>' + kv('ทะเบียน', car.plate) + kv('จังหวัด', car.province) + kv('ยี่ห้อ/รุ่น', car.model) + kv('ปี', car.year) +
     kv('สี', car.color) + kv('เชื้อเพลิง', car.fuel) + kv('เลขตัวถัง', car.vin) + kv('เลขเครื่อง', car.engineNo) +
     kv('เลขไมล์ล่าสุด', car.lastOdo === '' ? '' : Number(car.lastOdo).toLocaleString('th-TH') + ' กม.') + '</div>' +
-    '<div class="card"><h2>วันหมดอายุ</h2>' + exp('พ.ร.บ.', car.actExp) + exp('ภาษีรถ', car.taxExp) + exp('ประกันภัย', car.insExp) + '</div>' + fuelCard(car) + policyCard(car);
+    '<div class="card"><h2>วันหมดอายุ</h2>' + exp('พ.ร.บ.', car.actExp) + exp('ภาษีรถ', car.taxExp) + exp('ประกันภัย', car.insExp) + '</div>' + renewCard(car) + fuelCard(car) + policyCard(car) + checkCard(car);
 }
 
 /* ---------- สำเนาทะเบียน ---------- */
@@ -1718,7 +1741,8 @@ function carCards(list) {
       '<div class="cc-due">' + tile('พ.ร.บ.', c.actExp) + tile('ภาษี', c.taxExp) + tile('ประกัน', c.insExp) + '</div>' +
       (c.insurer || c.insClass || c.insPolicyNo ? '<div class="cc-ins">' + ic('shield', 14) + '<span>' + esc([c.insurer, c.insClass, c.insPolicyNo ? 'เลขที่ ' + c.insPolicyNo : ''].filter(Boolean).join(' · ')) + '</span></div>' : '') +
       (c.regDocId ? '' : '<div class="nodoc-note">' + ic('info', 14) + 'ยังไม่มีสำเนาทะเบียน</div>') +
-      '<div class="cc-act"><button class="small" data-act="editcar" data-id="' + esc(c.id) + '">' + ic('edit', 15) + 'แก้ไขข้อมูล</button><button class="small ghost" data-act="asub" data-s="qr">' + ic('qr', 15) + 'QR</button><button class="small line" data-act="removecar" data-id="' + esc(c.id) + '">นำออก</button></div></div>';
+      (function () { var di = dueItems(c); return di.length ? '<div class="nodoc-note due-note">' + ic('info', 14) + 'ใกล้ต่ออายุ: ' + di.map(function (x) { return x.name + (x.n < 0 ? ' (เกิน)' : ' (' + x.n + ' วัน)'); }).join(' · ') + ' — ต่อแล้วกด "อัปเดตวันที่" แล้วถ่ายเอกสารใหม่</div>' : ''; })() +
+      '<div class="cc-act"><button class="small" data-act="editcar" data-id="' + esc(c.id) + '">' + ic('edit', 15) + (dueItems(c).length ? 'อัปเดตวันที่' : 'แก้ไขข้อมูล') + '</button><button class="small ghost" data-act="asub" data-s="qr">' + ic('qr', 15) + 'QR</button><button class="small line" data-act="removecar" data-id="' + esc(c.id) + '">นำออก</button></div></div>';
   }).join('') + '</div>';
 }
 function admCars() {
@@ -2445,6 +2469,7 @@ function bindForms() {
         });
       }
       else if (a === 'cancel') cancelTrip(b.dataset.id);
+      else if (a === 'copyplate') { var cpc = curCar(); if (cpc) copyText(cpc.plate, 'คัดลอกทะเบียนแล้ว'); }
       else if (a === 'rday') { resvKeep(); S.rd = b.dataset.d; S.rf = S.rf || {}; render(); resvScrollStrip(); resvHint(); window.scrollTo(0, 0); }
       else if (a === 'rpick') { var f3 = $('#fResv'); if (f3) { var di = f3.elements.date; try { if (di.showPicker) di.showPicker(); else di.focus(); } catch (e) { di.focus(); } } }
       else if (a === 'rslot') { resvKeep(); S.rf = S.rf || {}; var ws = toMin(b.dataset.s), we = toMin(b.dataset.e); S.rf.startTime = b.dataset.s; S.rf.endTime = fromMin(Math.min(ws + 60, we)); render(); resvScrollStrip(); resvHint(); var fr = $('#fResv'); if (fr) fr.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
@@ -2516,8 +2541,8 @@ async function setCarActive(id, active) {
     await load(); render();
   } catch (e) { toast(e.message, 'err'); }
 }
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); toast('คัดลอกลิงก์แล้ว', 'ok'); }
+async function copyText(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg || 'คัดลอกลิงก์แล้ว', 'ok'); }
   catch (e) {
     $('#modal').style.display = 'block';
     $('#modalBody').innerHTML = '<h2>คัดลอกลิงก์</h2><div class="mute" style="font-size:14px">กดค้างที่ลิงก์แล้วเลือกคัดลอก</div><input id="copyBox" readonly value="' + esc(text) + '">';

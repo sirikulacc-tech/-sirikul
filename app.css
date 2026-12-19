@@ -1267,3 +1267,11 @@ img, video, canvas, select, input, textarea { max-width:100%; }
 .rv.tap { cursor:pointer; }
 .seg.free { padding:8px 12px; } .seg.free .nm small { display:none; } .seg.free .nm b { font-size:14.5px; color:var(--pri); }
 .dchip { flex:1 0 64px; width:auto; } .dchip.more b { font-size:18px; } .dchip.more u { color:var(--pri); }
+
+/* ใกล้ต่ออายุ + ตรวจสถานะออนไลน์ */
+.rn-row { padding:10px 12px; border-radius:12px; margin-top:8px; background:var(--warn-bg); }
+.rn-row.bad { background:var(--bad-bg); }
+.rn-h { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.rn-t { font-size:13.5px; margin-top:4px; }
+.chk-btns { display:grid; gap:8px; }
+.chk-btns .btnlink { display:block; text-align:center; padding:12px 14px; border-radius:12px; border:1.5px solid var(--line, #cfd8d3); color:inherit; text-decoration:none; font-weight:700; }
