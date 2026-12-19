@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git push -u origin claude/gallant-wozniak-xshpyj)",
+      "Bash(git push origin claude/gallant-wozniak-xshpyj)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)"
+    ]
+  }
+}
