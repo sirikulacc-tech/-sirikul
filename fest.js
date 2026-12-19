@@ -448,12 +448,12 @@ var FEST = (function () {
     return { big: p[0] || 'Sirikul', small: p.slice(1).join(' ') };
   }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  // size: 'lg' | 'sm' · forceId: แสดงธีมที่ระบุ (ใช้ในแกลเลอรี) ไม่ระบุ = ธีมที่ใช้อยู่ตอนนี้ (ไม่มี = ไม่แสดง)
+  // size: 'lg' | 'sm' | 'hdr' (แบนเนอร์เต็มแถบหัวหน้าแรก) · forceId: แสดงธีมที่ระบุ (ใช้ในแกลเลอรี) ไม่ระบุ = ธีมที่ใช้อยู่ตอนนี้ (ไม่มี = ไม่แสดง)
   function banner(size, forceId) {
     var id = forceId || active(); if (!id || !ART[id]) return '';
     loadFonts(id);
     var a = ART[id](), w = words(), logo = (typeof S !== 'undefined' && S && S.logo) ? '<img src="' + S.logo + '" alt="">' : '<span class="fb-s">' + esc(w.big.charAt(0).toUpperCase()) + '</span>';
-    return '<div class="fb fb-' + id + ' fb-' + (size || 'lg') + '" role="img" aria-label="' + esc(BY[id].name + ' · ' + w.big + ' ' + w.small) + '">' +
+    return '<div class="fb fb-' + id + ' fb-' + (size === 'hdr' ? 'sm fb-hdr' : (size || 'lg')) + '" role="img" aria-label="' + esc(BY[id].name + ' · ' + w.big + ' ' + w.small) + '">' +
       '<div class="fb-art">' + a.art + '</div>' +
       '<div class="fb-logo">' + (a.back ? sv('-25 -25 150 150', a.back, 'fb-acc back') : '') + '<div class="fb-logoin">' + logo + '</div>' + (a.front ? sv('-25 -25 150 150', a.front, 'fb-acc front') : '') + '</div>' +
       '<div class="fb-word"><b>' + esc(w.big) + '</b>' + (w.small ? '<i>' + esc(w.small) + '</i>' : '') + (id === 'halloween' || id === 'tax' ? a.extra : '') + '</div>' +

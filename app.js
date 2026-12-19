@@ -396,6 +396,7 @@ function askConfirm(msg, okText, withReason, title, noText) {
 }
 
 /* ---------- แถบด้านบน: หน้ารถแสดงป้ายทะเบียน + พ.ร.บ./ภาษี/ประกัน หน้าอื่นแสดงชื่อหน้า ---------- */
+function homeFest() { return !ADMIN_MODE && S.tab === 'home' && !!(window.FEST && FEST.active()); }
 function headerLeft() {
   if (ADMIN_MODE && isMobileAdmin()) return '<div class="htitle">แอดมิน · มือถือ</div>';
   if (ADMIN_MODE) {
@@ -408,6 +409,7 @@ function headerLeft() {
       '<span class="hchip type">' + vIcon(car.vtype) + ' ' + esc(vShort(car.vtype || (t ? 'ถูกเบิกอยู่' : 'ว่าง'))) + '</span></div>' +
       '<div class="hexp">' + hexpRow('พ.ร.บ.', car.actExp) + hexpRow('ภาษี', car.taxExp) + hexpRow('ประกัน', car.insExp, car.insurer, !!(car.insurer || car.insClass || car.insPolicyNo || car.insDocId)) + '</div></div>';
   }
+  if (homeFest()) return festBanner('hdr'); // มีธีมเทศกาล: แบนเนอร์เต็มแถบหัวแทนคำว่า "หน้าแรก"
   return '<div class="htitle">' + (S.tab === 'expense' ? 'บันทึกค่าใช้จ่าย' : S.tab === 'car' ? 'รถ' : 'หน้าแรก') + '</div>';
 }
 // แถวเดียวต่อรายการ: ชื่อ · วันหมดอายุ (ปีย่อ) · บริษัทประกัน · จำนวนวันที่เหลือ
@@ -439,6 +441,7 @@ function render() {
   else h = viewHome();
   $('#app').innerHTML = h;
   $('#hLeft').innerHTML = headerLeft();
+  document.querySelector('header').classList.toggle('fbhead', homeFest());
   document.querySelector('header').classList.toggle('carhead', !ADMIN_MODE && S.tab === 'car' && S.cars.length > 0);
   document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
   bindForms();
@@ -549,8 +552,9 @@ function soonest(c) {
   return best;
 }
 function viewHome() {
-  var fbn = festBanner('lg'); // มีธีมเทศกาล: แบนเนอร์ (โลโก้ + ชื่อบริษัท) แทนบล็อกโลโก้/ชื่อเดิม ไม่ซ้อนกันสองชุด
-  var h = fbn + '<div class="hello">' + (S.logo && !fbn ? '<div class="hello-logo">' + logoImg() + '</div>' : '') + '<div>' + (fbn ? '' : '<span class="co">' + esc(S.company) + '</span>') + '<b>สวัสดี' + (S.name ? ' คุณ' + esc(S.name) : '') + '</b><span>' + (poolCars().length ? 'เลือกรถที่ต้องการ หรือสแกน QR ที่รถ' : 'ยังไม่มีรถในระบบ') + '</span></div></div>';
+  var hf = homeFest(), fbn = hf ? '' : festBanner('lg'); // มีธีมเทศกาล: แบนเนอร์อยู่ในแถบหัว (หรือ lg ถ้าไม่ใช่หน้าแรก) แทนบล็อกโลโก้/ชื่อเดิม ไม่ซ้อนกันสองชุด
+  var hasF = hf || !!fbn;
+  var h = fbn + '<div class="hello">' + (S.logo && !hasF ? '<div class="hello-logo">' + logoImg() + '</div>' : '') + '<div>' + (hasF ? '' : '<span class="co">' + esc(S.company) + '</span>') + '<b>สวัสดี' + (S.name ? ' คุณ' + esc(S.name) : '') + '</b><span>' + (poolCars().length ? 'เลือกรถที่ต้องการ หรือสแกน QR ที่รถ' : 'ยังไม่มีรถในระบบ') + '</span></div></div>';
   h += installCard();
   if (poolCars().length) {
     h += '<div class="tiles" style="margin-bottom:14px">' + poolCars().map(function (c) {

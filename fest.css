@@ -321,3 +321,23 @@
 .fb-sm.fb-halloween .fb-word b { font-size:24px; letter-spacing:2px; } .fb-sm.fb-halloween .fb-word i { font-size:11px; letter-spacing:4px; }
 .fb-sm.fb-halloween .fb-word .drips { height:14px; }
 .fb-sm.fb-tax .fb-word b { font-size:28px; } .fb-sm.fb-tax .fb-word i { font-size:16px; margin-top:1px; }
+
+/* ---------- แบนเนอร์เต็มแถบหัวหน้าแรก (size 'hdr'): ความหนาเท่าแถบเดิม ปุ่มเต็มจอ/โหมดมืดเป็นปุ่มเล็กซ้อนมุมขวาล่าง ---------- */
+header.fbhead { display:block; height:62px; padding:0; overflow:hidden; }
+header.fbhead .hleft { position:absolute; inset:0; min-width:0; }
+header.fbhead .hright { position:absolute; right:6px; bottom:5px; z-index:5; gap:5px; }
+header.fbhead .iconbtn { width:22px; height:22px; border-radius:7px; background:rgba(0,0,0,.35); border:0; opacity:.9; }
+header.fbhead .iconbtn svg { width:12px; height:12px; }
+.fb-hdr { width:100%; height:100%; min-height:0; margin:0; border-radius:0; box-shadow:none; padding:4px 80px 4px 14px; }
+.fb-hdr .fb-logo { margin-top:15px; }
+.fb-hdr .fb-word { flex:1; min-width:0; margin:0 118px 0 0; text-align:center; display:flex; flex-direction:column; align-items:center; }
+.fb-hdr .fb-word b { font-size:25px; line-height:1; letter-spacing:5px; margin-right:-5px; white-space:nowrap; }
+.fb-hdr .fb-word i { font-size:13px; line-height:1; margin:0 -6px 0 0; letter-spacing:6px; white-space:nowrap; }
+.fb-hdr .fb-fx { width:22px; height:22px; top:5px; right:6px; font-size:11px; }
+.fb-hdr.fb-xmas .ball.k1 { right:28%; } .fb-hdr.fb-xmas .ball.k2 { right:21%; } .fb-hdr.fb-xmas .ball.k3 { right:35%; }
+/* ธีมที่ใช้ตัวพิมพ์ใหญ่ ตัวกว้างกว่า: ลดขนาด/ช่องไฟในแถบหัว ไม่ให้ล้นไปทับโลโก้ */
+.fb-hdr.fb-newyear .fb-word b, .fb-hdr.fb-cny .fb-word b, .fb-hdr.fb-halloween .fb-word b, .fb-hdr.fb-father .fb-word b, .fb-hdr.fb-labour .fb-word b, .fb-hdr.fb-ramadan .fb-word b { font-size:21px; letter-spacing:2px; margin-right:-2px; }
+.fb-hdr.fb-newyear .fb-word i, .fb-hdr.fb-cny .fb-word i, .fb-hdr.fb-halloween .fb-word i, .fb-hdr.fb-father .fb-word i, .fb-hdr.fb-labour .fb-word i, .fb-hdr.fb-ramadan .fb-word i { font-size:11px; letter-spacing:3px; margin-right:-3px; }
+.fb-hdr.fb-newyear .fb-word, .fb-hdr.fb-cny .fb-word, .fb-hdr.fb-halloween .fb-word, .fb-hdr.fb-father .fb-word, .fb-hdr.fb-labour .fb-word, .fb-hdr.fb-ramadan .fb-word { margin-right:96px; }
+.fb-hdr.fb-valentine .fb-word b, .fb-hdr.fb-songkran .fb-word b, .fb-hdr.fb-easter .fb-word b { letter-spacing:3px; margin-right:-3px; }
+.fb-hdr.fb-valentine .fb-word i, .fb-hdr.fb-songkran .fb-word i, .fb-hdr.fb-easter .fb-word i, .fb-hdr.fb-children .fb-word i, .fb-hdr.fb-veg .fb-word i { letter-spacing:4px; margin-right:-4px; }
