@@ -1580,7 +1580,10 @@ function viewAdminMobile() {
   h += fbm + '<div class="mob-hero">' + (S.logo && !fbm ? '<div class="mh-logo">' + logoImg() + '</div>' : '') + '<div><b>แอดมิน · เมนูถ่ายเอกสาร</b><span>ถ่ายรูปเอกสาร ระบบอ่านข้อมูลให้ ตรวจแล้วกดบันทึก</span></div></div>' +
     (S.pinRequired ? '' : '<div class="pinwarn">' + ic('shield', 16) + '<span><b>ยังไม่เปิดรหัสแอดมิน</b> ใครสแกน QR ก็เข้าหน้านี้ได้</span></div>') +
     '<div class="mlist">' +
-    mobRow('mobnew', '📷', 'เพิ่มรถใหม่', 'ถ่ายสำเนาทะเบียน ระบบกรอกข้อมูลรถให้', '', true) +
+    '<label class="mrow primary snap"><span class="mr-ic">📸</span><span class="mr-tx"><b>ถ่ายเอกสาร (ระบบแยกชนิดให้เอง)</b><span>พ.ร.บ. · ใบเสร็จภาษี · กรมธรรม์ · สำเนาทะเบียน ถ่ายแล้วระบบอ่านและกรอกให้</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*" capture="environment"></label>' +
+    '<label class="mrow snap2"><span class="mr-ic">🗂️</span><span class="mr-tx"><b>เลือกไฟล์ / PDF จากเครื่อง</b><span>ใช้ภาพหรือไฟล์ที่ถ่ายไว้แล้ว</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*,application/pdf"></label>' +
+    '<div id="mobSnapMsg" class="snapmsg"></div>' +
+    mobRow('mobnew', '📷', 'เพิ่มรถใหม่', 'ถ่ายสำเนาทะเบียน ระบบกรอกข้อมูลรถให้', '') +
     mobRow('mobpick', '🧾', 'ถ่ายสำเนาทะเบียน (รถที่มีอยู่)', 'อ่านข้อมูลและเก็บเป็นสำเนาทะเบียนของรถคันนั้น', ' data-for="reg"') +
     mobRow('mobpick', '🛡️', 'ถ่ายกรมธรรม์ประกันภัย', 'บริษัท ชั้น เลขกรมธรรม์ วันหมดอายุ ทุนประกัน', ' data-for="pol"') + '</div>' +
     '<div class="card flush"><h2>รถทั้งหมด (' + cars.length + ')</h2>' + (cars.length ? '<div class="mlist inner">' + cars.map(function (c) {
@@ -2199,6 +2202,85 @@ function admDrivers() {
 
 /* ---------- ฟอร์มและปุ่ม ---------- */
 var pendingImages = [], pendingReg = null, pendingPolicy = null, pendingLogo = '';
+// ใส่ผล OCR ลงฟอร์มรถที่เปิดอยู่ (ใช้ทั้งช่องอ่านเอกสารในฟอร์ม และปุ่มถ่ายเอกสารของแอดมินมือถือ)
+function applyRegOcr(r, data) {
+  var setMsg = function (h) { var m = $('#ocrMsg'); if (m) m.innerHTML = h; };
+      pendingReg = data; // เก็บเป็นสำเนาทะเบียนเมื่อกดบันทึก
+      r.fields = parseRegText(r.text);
+      var form = $('#fCar'); if (!form) return;
+      var E = form.elements, editing = !!E['id'].value, got = [];
+      if (r.fields.plateColor && !editing) E['plateColor'].value = r.fields.plateColor;
+      Object.keys(OCR_LABELS).forEach(function (k) {
+        var v = r.fields[k];
+        if (!v || (editing && E[k].value)) return;
+        E[k].value = v; E[k].classList.add('filled'); got.push(OCR_LABELS[k]);
+      });
+      setMsg(got.length
+        ? '<span class="cd-ok">กรอกให้ ' + got.length + ' ช่อง (' + got.join(', ') + ') ช่องสีเขียวคือค่าที่อ่านได้ กรุณาตรวจก่อนบันทึก</span>'
+        : '<span class="cd-warn">อ่านข้อมูลไม่ได้ ลองถ่ายให้ตรง ชัด และไม่มีแสงสะท้อน หรือพิมพ์เอง</span>');
+}
+function applyPolicyOcr(r, data) {
+  var setMsg = function (h) { var m = $('#polMsg'); if (m) m.innerHTML = h; };
+      pendingPolicy = data; // เก็บเป็นไฟล์กรมธรรม์เมื่อกดบันทึก
+      var fl = parsePolicyText(r.text), at = parseActTaxText(r.text);
+      var form = $('#fCar'); if (!form) return;
+      var E = form.elements, got = [];
+      if (at.kind) { // พ.ร.บ. หรือใบเสร็จภาษี: กรอกเฉพาะวันหมดอายุของรายการนั้น ไม่เก็บเป็นไฟล์กรมธรรม์ประกันภาคสมัครใจ
+        pendingPolicy = null;
+        var fld = at.kind === 'act' ? 'actExp' : 'taxExp', nm = at.kind === 'act' ? 'พ.ร.บ.' : 'ภาษีรถ', prev = E[fld] && E[fld].value;
+        if (E[fld]) { E[fld].value = at[fld]; E[fld].classList.add('filled'); }
+        var pl2 = String(E['plate'].value || '').replace(/[\s\-]/g, ''), w2 = '';
+        if (at._plate && pl2 && at._plate !== pl2 && String(r.text).replace(/[\s\-]/g, '').indexOf(pl2) < 0) w2 += '<div class="cd-warn" style="margin-top:4px">ทะเบียนในเอกสารเป็น ' + esc(at._plate) + ' ไม่ตรงกับรถ ' + esc(E['plate'].value) + ' กรุณาตรวจว่าเป็นเอกสารของรถคันนี้</div>';
+        if (prev && prev > at[fld]) w2 += '<div class="cd-warn" style="margin-top:4px">วันที่ในเอกสาร (' + thDate(at[fld]) + ') ก่อนวันหมดอายุเดิมในระบบ (' + thDate(prev) + ') กรุณาตรวจว่าเป็นใบล่าสุด</div>';
+        return setMsg('<span class="cd-ok">อ่านเป็น ' + nm + ': กรอก' + nm + 'หมดอายุ ' + thDate(at[fld]) + (at.actStart ? ' (เริ่มคุ้มครอง ' + thDate(at.actStart) + ')' : '') + ' ให้แล้ว ตรวจแล้วกดบันทึก</span><div class="mute" style="font-size:13px;margin-top:3px">ไม่เก็บไฟล์นี้เป็นกรมธรรม์ประกันภัย</div>' + w2);
+      }
+      Object.keys(OCR_POL_LABELS).forEach(function (k) {
+        var v = fl[k]; if (!v || !E[k]) return;
+        if (k === 'insClass' && INS_CLASSES.indexOf(v) < 0) return;
+        E[k].value = v; E[k].classList.add('filled'); got.push(OCR_POL_LABELS[k]);
+      });
+      var plate = String(E['plate'].value || '').replace(/[\s\-]/g, ''), warn = '';
+      if (fl._plate && plate && fl._plate !== plate && String(r.text).replace(/[\s\-]/g, '').indexOf(plate) < 0) warn = '<div class="cd-warn" style="margin-top:4px">ทะเบียนในเอกสารเป็น ' + esc(fl._plate) + ' ไม่ตรงกับรถ ' + esc(E['plate'].value) + ' กรุณาตรวจว่าเป็นกรมธรรม์ของรถคันนี้</div>';
+      setMsg((got.length
+        ? '<span class="cd-ok">กรอกให้ ' + got.length + ' ช่อง (' + got.join(', ') + ') ช่องสีเขียวคือค่าที่อ่านได้ กรุณาตรวจก่อนบันทึก</span>'
+        : '<span class="cd-warn">อ่านข้อมูลไม่ได้ ลองถ่ายหน้าตารางกรมธรรม์ให้ตรง ชัด ไม่มีแสงสะท้อน หรือพิมพ์เอง (ไฟล์ยังถูกเก็บเป็นกรมธรรม์)</span>') + warn);
+}
+// ถ่ายเอกสารเดียว ระบบแยกชนิดเอง: พ.ร.บ./ใบเสร็จภาษี/กรมธรรม์ประกันภัย/สำเนาทะเบียน แล้วเปิดฟอร์มรถที่ตรงกันพร้อมกรอกให้
+function normPlate(t) { return String(t || '').replace(/[๐-๙]/g, function (d) { return String(d.charCodeAt(0) - 0x0E50); }).replace(/[\s\-.]/g, '').replace(/ฬ/g, 'พ').toUpperCase(); }
+function findCarInText(text) {
+  var t = normPlate(text), hit = null;
+  (S.cars || []).forEach(function (c) {
+    if (hit) return;
+    var pl = normPlate(c.plate), vn = String(c.vin || '').replace(/\s/g, '').toUpperCase();
+    if ((pl.length >= 5 && t.indexOf(pl) >= 0) || (vn.length >= 10 && t.indexOf(vn) >= 0)) hit = c;
+  });
+  return hit;
+}
+function docKind(text) {
+  var at = parseActTaxText(text); if (at.kind) return at.kind;
+  var fl = parsePolicyText(text), rf = parseRegText(text);
+  if (/กรมธรรม์|policy\s*no/i.test(text) && (fl.insPolicyNo || fl.insExp || fl.insurer)) return 'pol';
+  if (rf.vin || rf.engineNo || /สำเนาทะเบียน|คู่มือจดทะเบียน|เลขตัวรถ|เลขเครื่องยนต์/.test(text)) return 'reg';
+  if (fl.insPolicyNo || fl.insExp || fl.insurer) return 'pol';
+  return '';
+}
+var DOC_KIND_NAME = { act: 'พ.ร.บ.', tax: 'ใบเสร็จภาษีรถ', pol: 'กรมธรรม์ประกันภัย', reg: 'สำเนาทะเบียน' };
+async function mobSnap(file) {
+  var msg = function (h) { var m = $('#mobSnapMsg'); if (m) m.innerHTML = h; };
+  try {
+    if (file.type === 'application/pdf' && file.size > 4 * 1024 * 1024) throw new Error('ไฟล์ PDF ใหญ่เกิน 4 MB');
+    msg('<span class="mute">กำลังอ่านเอกสาร อาจใช้เวลา 10-20 วินาที...</span>');
+    var data = file.type === 'application/pdf' ? await readDataUrl(file) : await shrinkTo(file, 2200, 0.9);
+    var r = await call('ocrRegDoc', { file: data, pin: S.pin }), kind = docKind(r.text), car = findCarInText(r.text);
+    if (!kind) return msg('<span class="cd-warn">อ่านไม่ออกว่าเป็นเอกสารอะไร ลองถ่ายให้ตรง ชัด ไม่มีแสงสะท้อน หรือเลือกเมนูด้านล่างแทน</span>');
+    if (!car && kind !== 'reg') return msg('<span class="cd-warn">อ่านเป็น' + DOC_KIND_NAME[kind] + ' แต่ไม่พบทะเบียนในเอกสารที่ตรงกับรถในระบบ กรุณาเลือกจากเมนูด้านล่างว่าเป็นของรถคันไหน</span>');
+    S.edit = car ? car.id : ''; S.carForm = true; S.mobPick = ''; render(); window.scrollTo(0, 0);
+    if (kind === 'reg') applyRegOcr(r, data); else applyPolicyOcr(r, data);
+    toast('อ่านเป็น' + DOC_KIND_NAME[kind] + (car ? ' ของรถ ' + car.plate : ' (รถใหม่)') + ' กรอกให้แล้ว ตรวจแล้วกดบันทึก', 'ok');
+    var box = $(kind === 'reg' ? '#ocrMsg' : '#polMsg'); if (box) box.scrollIntoView({ block: 'center' });
+  } catch (e) { msg('<span class="cd-bad">' + esc(e.message) + '</span>'); }
+}
+
 function bindForms() {
   bindExpense();
   pendingImages = []; pendingReg = null; pendingPolicy = null;
@@ -2224,6 +2306,9 @@ function bindForms() {
     var pc = plateColorFor(this.value), cur = fcar.elements['plateColor'];
     if (pc && cur.value !== 'red') cur.value = pc; // ป้ายแดงเป็นกรณีพิเศษ ไม่แตะ
   });
+  Array.prototype.forEach.call(document.querySelectorAll('.mobsnap'), function (el) {
+    el.addEventListener('change', function () { var f = el.files[0]; el.value = ''; if (f) mobSnap(f); });
+  });
   var of = $('#ocrFile');
   if (of) of.addEventListener('change', async function () {
     var file = of.files[0]; if (!file) return;
@@ -2232,20 +2317,7 @@ function bindForms() {
     try {
       var data = file.type === 'application/pdf' ? await readDataUrl(file) : await shrinkTo(file, 2200, 0.9);
       if (file.type === 'application/pdf' && file.size > 4 * 1024 * 1024) throw new Error('ไฟล์ PDF ใหญ่เกิน 4 MB');
-      pendingReg = data; // เก็บเป็นสำเนาทะเบียนเมื่อกดบันทึก
-      var r = await call('ocrRegDoc', { file: data, pin: S.pin });
-      r.fields = parseRegText(r.text);
-      var form = $('#fCar'); if (!form) return;
-      var E = form.elements, editing = !!E['id'].value, got = [];
-      if (r.fields.plateColor && !editing) E['plateColor'].value = r.fields.plateColor;
-      Object.keys(OCR_LABELS).forEach(function (k) {
-        var v = r.fields[k];
-        if (!v || (editing && E[k].value)) return;
-        E[k].value = v; E[k].classList.add('filled'); got.push(OCR_LABELS[k]);
-      });
-      setMsg(got.length
-        ? '<span class="cd-ok">กรอกให้ ' + got.length + ' ช่อง (' + got.join(', ') + ') ช่องสีเขียวคือค่าที่อ่านได้ กรุณาตรวจก่อนบันทึก</span>'
-        : '<span class="cd-warn">อ่านข้อมูลไม่ได้ ลองถ่ายให้ตรง ชัด และไม่มีแสงสะท้อน หรือพิมพ์เอง</span>');
+      applyRegOcr(await call('ocrRegDoc', { file: data, pin: S.pin }), data);
     } catch (e) { setMsg('<span class="cd-bad">' + esc(e.message) + '</span>'); }
   });
   var rf = $('#regFile');
@@ -2266,29 +2338,7 @@ function bindForms() {
     try {
       var data = file.type === 'application/pdf' ? await readDataUrl(file) : await shrinkTo(file, 2200, 0.9);
       if (file.type === 'application/pdf' && file.size > 4 * 1024 * 1024) throw new Error('ไฟล์ PDF ใหญ่เกิน 4 MB');
-      pendingPolicy = data; // เก็บเป็นไฟล์กรมธรรม์เมื่อกดบันทึก
-      var r = await call('ocrRegDoc', { file: data, pin: S.pin }), fl = parsePolicyText(r.text), at = parseActTaxText(r.text);
-      var form = $('#fCar'); if (!form) return;
-      var E = form.elements, got = [];
-      if (at.kind) { // พ.ร.บ. หรือใบเสร็จภาษี: กรอกเฉพาะวันหมดอายุของรายการนั้น ไม่เก็บเป็นไฟล์กรมธรรม์ประกันภาคสมัครใจ
-        pendingPolicy = null;
-        var fld = at.kind === 'act' ? 'actExp' : 'taxExp', nm = at.kind === 'act' ? 'พ.ร.บ.' : 'ภาษีรถ', prev = E[fld] && E[fld].value;
-        if (E[fld]) { E[fld].value = at[fld]; E[fld].classList.add('filled'); }
-        var pl2 = String(E['plate'].value || '').replace(/[\s\-]/g, ''), w2 = '';
-        if (at._plate && pl2 && at._plate !== pl2 && String(r.text).replace(/[\s\-]/g, '').indexOf(pl2) < 0) w2 += '<div class="cd-warn" style="margin-top:4px">ทะเบียนในเอกสารเป็น ' + esc(at._plate) + ' ไม่ตรงกับรถ ' + esc(E['plate'].value) + ' กรุณาตรวจว่าเป็นเอกสารของรถคันนี้</div>';
-        if (prev && prev > at[fld]) w2 += '<div class="cd-warn" style="margin-top:4px">วันที่ในเอกสาร (' + thDate(at[fld]) + ') ก่อนวันหมดอายุเดิมในระบบ (' + thDate(prev) + ') กรุณาตรวจว่าเป็นใบล่าสุด</div>';
-        return setMsg('<span class="cd-ok">อ่านเป็น ' + nm + ': กรอก' + nm + 'หมดอายุ ' + thDate(at[fld]) + (at.actStart ? ' (เริ่มคุ้มครอง ' + thDate(at.actStart) + ')' : '') + ' ให้แล้ว ตรวจแล้วกดบันทึก</span><div class="mute" style="font-size:13px;margin-top:3px">ไม่เก็บไฟล์นี้เป็นกรมธรรม์ประกันภัย</div>' + w2);
-      }
-      Object.keys(OCR_POL_LABELS).forEach(function (k) {
-        var v = fl[k]; if (!v || !E[k]) return;
-        if (k === 'insClass' && INS_CLASSES.indexOf(v) < 0) return;
-        E[k].value = v; E[k].classList.add('filled'); got.push(OCR_POL_LABELS[k]);
-      });
-      var plate = String(E['plate'].value || '').replace(/[\s\-]/g, ''), warn = '';
-      if (fl._plate && plate && fl._plate !== plate && String(r.text).replace(/[\s\-]/g, '').indexOf(plate) < 0) warn = '<div class="cd-warn" style="margin-top:4px">ทะเบียนในเอกสารเป็น ' + esc(fl._plate) + ' ไม่ตรงกับรถ ' + esc(E['plate'].value) + ' กรุณาตรวจว่าเป็นกรมธรรม์ของรถคันนี้</div>';
-      setMsg((got.length
-        ? '<span class="cd-ok">กรอกให้ ' + got.length + ' ช่อง (' + got.join(', ') + ') ช่องสีเขียวคือค่าที่อ่านได้ กรุณาตรวจก่อนบันทึก</span>'
-        : '<span class="cd-warn">อ่านข้อมูลไม่ได้ ลองถ่ายหน้าตารางกรมธรรม์ให้ตรง ชัด ไม่มีแสงสะท้อน หรือพิมพ์เอง (ไฟล์ยังถูกเก็บเป็นกรมธรรม์)</span>') + warn);
+      applyPolicyOcr(await call('ocrRegDoc', { file: data, pin: S.pin }), data);
     } catch (e) { setMsg('<span class="cd-bad">' + esc(e.message) + '</span>'); }
   });
   var pf = $('#polFile');
