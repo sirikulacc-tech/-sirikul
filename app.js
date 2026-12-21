@@ -1568,6 +1568,7 @@ function mobRow(act, emo, title, sub, extra, primary) {
 function viewAdminMobile() {
   S._wasMob = true;
   if (S.carForm) return '<div class="mobadm">' + carForm() + '</div>';
+  if (S.mobBatch) return batchView();
   var cars = S.cars.slice().sort(function (a, b) { return a.plate < b.plate ? -1 : 1; });
   var h = '<div class="mobadm">';
   if (S.mobPick) {
@@ -1581,7 +1582,7 @@ function viewAdminMobile() {
     (S.pinRequired ? '' : '<div class="pinwarn">' + ic('shield', 16) + '<span><b>ยังไม่เปิดรหัสแอดมิน</b> ใครสแกน QR ก็เข้าหน้านี้ได้</span></div>') +
     '<div class="mlist">' +
     '<label class="mrow primary snap"><span class="mr-ic">📸</span><span class="mr-tx"><b>ถ่ายเอกสาร (ระบบแยกชนิดให้เอง)</b><span>พ.ร.บ. · ใบเสร็จภาษี · กรมธรรม์ · สำเนาทะเบียน ถ่ายแล้วระบบอ่านและกรอกให้</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*" capture="environment"></label>' +
-    '<label class="mrow snap2"><span class="mr-ic">🗂️</span><span class="mr-tx"><b>เลือกไฟล์ / PDF จากเครื่อง</b><span>ใช้ภาพหรือไฟล์ที่ถ่ายไว้แล้ว</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*,application/pdf"></label>' +
+    '<label class="mrow snap2"><span class="mr-ic">🗂️</span><span class="mr-tx"><b>แนบหลายไฟล์ / PDF พร้อมกัน</b><span>เลือกได้ครั้งละไม่เกิน 8 ใบ ระบบแยกตามรถให้</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*,application/pdf" multiple></label>' +
     '<div id="mobSnapMsg" class="snapmsg"></div>' +
     mobRow('mobnew', '📷', 'เพิ่มรถใหม่', 'ถ่ายสำเนาทะเบียน ระบบกรอกข้อมูลรถให้', '') +
     mobRow('mobpick', '🧾', 'ถ่ายสำเนาทะเบียน (รถที่มีอยู่)', 'อ่านข้อมูลและเก็บเป็นสำเนาทะเบียนของรถคันนั้น', ' data-for="reg"') +
@@ -2221,12 +2222,10 @@ function applyRegOcr(r, data) {
 }
 function applyPolicyOcr(r, data) {
   var setMsg = function (h) { var m = $('#polMsg'); if (m) m.innerHTML = h; };
-      pendingPolicy = data; // เก็บเป็นไฟล์กรมธรรม์เมื่อกดบันทึก
       var fl = parsePolicyText(r.text), at = parseActTaxText(r.text);
       var form = $('#fCar'); if (!form) return;
       var E = form.elements, got = [];
       if (at.kind) { // พ.ร.บ. หรือใบเสร็จภาษี: กรอกเฉพาะวันหมดอายุของรายการนั้น ไม่เก็บเป็นไฟล์กรมธรรม์ประกันภาคสมัครใจ
-        pendingPolicy = null;
         var fld = at.kind === 'act' ? 'actExp' : 'taxExp', nm = at.kind === 'act' ? 'พ.ร.บ.' : 'ภาษีรถ', prev = E[fld] && E[fld].value;
         if (E[fld]) { E[fld].value = at[fld]; E[fld].classList.add('filled'); }
         var pl2 = String(E['plate'].value || '').replace(/[\s\-]/g, ''), w2 = '';
@@ -2234,6 +2233,7 @@ function applyPolicyOcr(r, data) {
         if (prev && prev > at[fld]) w2 += '<div class="cd-warn" style="margin-top:4px">วันที่ในเอกสาร (' + thDate(at[fld]) + ') ก่อนวันหมดอายุเดิมในระบบ (' + thDate(prev) + ') กรุณาตรวจว่าเป็นใบล่าสุด</div>';
         return setMsg('<span class="cd-ok">อ่านเป็น ' + nm + ': กรอก' + nm + 'หมดอายุ ' + thDate(at[fld]) + (at.actStart ? ' (เริ่มคุ้มครอง ' + thDate(at.actStart) + ')' : '') + ' ให้แล้ว ตรวจแล้วกดบันทึก</span><div class="mute" style="font-size:13px;margin-top:3px">ไม่เก็บไฟล์นี้เป็นกรมธรรม์ประกันภัย</div>' + w2);
       }
+      pendingPolicy = data; // เก็บเป็นไฟล์กรมธรรม์เมื่อกดบันทึก (พ.ร.บ./ภาษีไม่เก็บ)
       Object.keys(OCR_POL_LABELS).forEach(function (k) {
         var v = fl[k]; if (!v || !E[k]) return;
         if (k === 'insClass' && INS_CLASSES.indexOf(v) < 0) return;
@@ -2265,6 +2265,65 @@ function docKind(text) {
   return '';
 }
 var DOC_KIND_NAME = { act: 'พ.ร.บ.', tax: 'ใบเสร็จภาษีรถ', pol: 'กรมธรรม์ประกันภัย', reg: 'สำเนาทะเบียน' };
+// ถ่าย/แนบหลายใบพร้อมกัน: อ่านทีละใบ แยกชนิด หารถ แล้วสรุปเป็นกลุ่มตามรถ ให้กดเปิดฟอร์มของแต่ละคัน (ข้อมูลของรถคันเดียวกันรวมในฟอร์มเดียว)
+var MOB_MAX = 8;
+async function mobBatch(files) {
+  var msg = function (h) { var m = $('#mobSnapMsg'); if (m) m.innerHTML = h; };
+  files = files.slice(0, MOB_MAX); var items = [];
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i], it = { name: f.name || ('ไฟล์ ' + (i + 1)), kind: '', carId: '', text: '', data: '', err: '' };
+    msg('<span class="mute">กำลังอ่านใบที่ ' + (i + 1) + ' จาก ' + files.length + ' ...</span>');
+    try {
+      if (f.type === 'application/pdf' && f.size > 4 * 1024 * 1024) throw new Error('PDF ใหญ่เกิน 4 MB');
+      it.data = f.type === 'application/pdf' ? await readDataUrl(f) : await shrinkTo(f, 2200, 0.9);
+      var r = await call('ocrRegDoc', { file: it.data, pin: S.pin }); it.text = r.text; it.kind = docKind(r.text);
+      var car = findCarInText(r.text); if (car) it.carId = car.id;
+    } catch (e) { it.err = e.message; }
+    items.push(it);
+  }
+  S.mobBatch = { items: items, done: {}, cur: '' }; S.mobPick = ''; render(); window.scrollTo(0, 0);
+}
+function batchGroups() {
+  var g = {}, order = [];
+  (S.mobBatch ? S.mobBatch.items : []).forEach(function (it, i) {
+    var k = it.err || !it.kind ? 'x' : it.carId ? 'c' + it.carId : it.kind === 'reg' ? 'n' + i : 'u';
+    if (!g[k]) { g[k] = { key: k, items: [] }; order.push(k); }
+    g[k].items.push(Object.assign({ i: i }, it));
+  });
+  return order.map(function (k) { return g[k]; });
+}
+function batchDocSum(it) {
+  if (it.err) return esc(it.err);
+  if (!it.kind) return 'อ่านไม่ออกว่าเป็นเอกสารอะไร';
+  var at = parseActTaxText(it.text), fl = parsePolicyText(it.text), rf = parseRegText(it.text);
+  if (it.kind === 'act') return 'หมดอายุ ' + thDate(at.actExp);
+  if (it.kind === 'tax') return 'หมดอายุ ' + thDate(at.taxExp);
+  if (it.kind === 'pol') return [fl.insurer, fl.insClass, fl.insExp ? 'หมดอายุ ' + thDate(fl.insExp) : ''].filter(Boolean).map(esc).join(' · ') || 'กรมธรรม์';
+  return [rf.plate, rf.vin].filter(Boolean).map(esc).join(' · ') || 'สำเนาทะเบียน';
+}
+function batchView() {
+  var b = S.mobBatch, h = '<div class="mob-t"><button class="backlink" data-act="mobbatchclear">← ปิดรายการ</button><h2>สรุปเอกสาร ' + b.items.length + ' ใบ</h2></div>';
+  h += '<div class="mute" style="font-size:13.5px;margin:0 2px 10px">ระบบอ่านและแยกเอกสารตามรถแล้ว กดเปิดฟอร์มของแต่ละคัน ตรวจข้อมูลแล้วกดบันทึก (ยังไม่บันทึกอัตโนมัติ)</div>';
+  batchGroups().forEach(function (g) {
+    var car = g.key[0] === 'c' ? S.cars.filter(function (c) { return c.id === g.key.slice(1); })[0] : null;
+    var title = g.key === 'x' ? 'อ่านไม่ได้' : g.key === 'u' ? 'ยังไม่รู้ว่าเป็นรถคันไหน' : car ? esc(car.plate) + (car.model ? ' · ' + esc(car.model) : '') : 'รถใหม่ (จากสำเนาทะเบียน)';
+    var done = b.done[g.key];
+    h += '<div class="card batchg' + (done ? ' done' : '') + '"><h2>' + title + (done ? ' <span class="cd-ok">✓ บันทึกแล้ว</span>' : '') + '</h2>' +
+      g.items.map(function (it) {
+        return '<div class="bdoc"><b>' + (it.kind ? DOC_KIND_NAME[it.kind] : esc(it.name)) + '</b><span class="mute">' + batchDocSum(it) + '</span>' +
+          (g.key === 'u' ? '<select data-act="mobbatchcar" data-i="' + it.i + '"><option value="">เลือกรถ...</option>' + S.cars.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.plate) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+      }).join('') +
+      (g.key !== 'x' && g.key !== 'u' && !done ? '<button data-act="mobbatchgo" data-g="' + g.key + '">เปิดฟอร์ม ตรวจและบันทึก</button>' : '') + '</div>';
+  });
+  return '<div class="mobadm">' + h + '</div>';
+}
+function batchOpen(key) {
+  var g = batchGroups().filter(function (x) { return x.key === key; })[0]; if (!g) return;
+  var car = key[0] === 'c' ? S.cars.filter(function (c) { return c.id === key.slice(1); })[0] : null;
+  S.edit = car ? car.id : ''; S.carForm = true; S.mobBatch.cur = key; render(); window.scrollTo(0, 0);
+  g.items.forEach(function (it) { if (it.kind === 'reg') applyRegOcr({ text: it.text }, it.data); else applyPolicyOcr({ text: it.text }, it.data); });
+  toast('กรอกให้จาก ' + g.items.length + ' เอกสาร ตรวจแล้วกดบันทึก', 'ok');
+}
 async function mobSnap(file) {
   var msg = function (h) { var m = $('#mobSnapMsg'); if (m) m.innerHTML = h; };
   try {
@@ -2307,7 +2366,10 @@ function bindForms() {
     if (pc && cur.value !== 'red') cur.value = pc; // ป้ายแดงเป็นกรณีพิเศษ ไม่แตะ
   });
   Array.prototype.forEach.call(document.querySelectorAll('.mobsnap'), function (el) {
-    el.addEventListener('change', function () { var f = el.files[0]; el.value = ''; if (f) mobSnap(f); });
+    el.addEventListener('change', function () { var fs = Array.prototype.slice.call(el.files); el.value = ''; if (fs.length > 1) mobBatch(fs); else if (fs[0]) mobSnap(fs[0]); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('select[data-act="mobbatchcar"]'), function (el) {
+    el.addEventListener('change', function () { if (S.mobBatch && el.value) { S.mobBatch.items[Number(el.dataset.i)].carId = el.value; render(); } });
   });
   var of = $('#ocrFile');
   if (of) of.addEventListener('change', async function () {
@@ -2403,7 +2465,7 @@ function bindForms() {
   hook('#fCar', 'saveCar', function (d) {
     var o = {}; ['id','plate','province','vtype','plateColor','model','year','color','fuel','vin','engineNo','actExp','taxExp','insExp','insurer','insClass','insPolicyNo','insStart','insSum','insDeduct','insRepair','insAgent','insPhone','insNote','insPremium','useMode'].forEach(function (k) { o[k] = d[k]; }); // ช่องเบี้ยที่ยังโหลดไม่เสร็จ (disabled) จะไม่ถูกส่ง = ไม่แตะค่าเดิม
     o.pin = S.pin; if (pendingReg) o.regDoc = pendingReg; if (pendingPolicy) o.policyDoc = pendingPolicy; return o;
-  }, 'บันทึกข้อมูลรถแล้ว', function () { S.edit = ''; S.carForm = false; S.hist = {}; S.carPriv = undefined; });
+  }, 'บันทึกข้อมูลรถแล้ว', function () { if (S.mobBatch && S.mobBatch.cur) { S.mobBatch.done[S.mobBatch.cur] = 1; S.mobBatch.cur = ''; } S.edit = ''; S.carForm = false; S.hist = {}; S.carPriv = undefined; });
   hook('#fDriver', 'saveDriver', function (d) { return { oldName: d.oldName, name: d.dname, licenseExp: d.licenseExp, pin: S.pin }; },
     'บันทึกข้อมูลคนขับแล้ว', function () { S.drvForm = false; S.drvEdit = ''; S.dlist = null; });
   var pinTry = '';
@@ -2533,6 +2595,8 @@ function bindForms() {
       else if (a === 'modepanel') { S.asub = 'cars'; S.modePanel = true; S.carForm = false; S.edit = ''; S.tl = ''; render(); window.scrollTo(0, 0); }
       else if (a === 'modeclose') { S.modePanel = false; render(); }
       else if (a === 'modesave') saveModes(b);
+      else if (a === 'mobbatchgo') batchOpen(b.dataset.g);
+      else if (a === 'mobbatchclear') { S.mobBatch = null; render(); }
       else if (a === 'mobnew') mobOpenForm('', 'reg');
       else if (a === 'mobpick') { S.mobPick = b.dataset.for; render(); window.scrollTo(0, 0); }
       else if (a === 'mobcancel') { S.mobPick = ''; render(); }
