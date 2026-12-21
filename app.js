@@ -999,7 +999,7 @@ function parseRegText(raw) {
 }
 
 var OCR_LABELS = { vtype: 'ประเภทรถ', plate: 'ทะเบียน', province: 'จังหวัด', model: 'ยี่ห้อ/รุ่น', year: 'ปี', color: 'สี', fuel: 'เชื้อเพลิง', vin: 'เลขตัวถัง', engineNo: 'เลขเครื่อง' };
-var INSURERS = ['วิริยะประกันภัย', 'ทิพยประกันภัย', 'กรุงเทพประกันภัย', 'สินมั่นคงประกันภัย', 'เมืองไทยประกันภัย', 'ไทยศรีประกันภัย', 'ไทยประกันภัย', 'อินทรประกันภัย', 'ชับบ์สามัคคีประกันภัย', 'แอลเอ็มจี ประกันภัย', 'เอเชียประกันภัย 1950', 'นวกิจประกันภัย', 'ไทยวิวัฒน์ประกันภัย', 'ธนชาตประกันภัย', 'โตเกียวมารีนประกันภัย'];
+var INSURERS = ['วิริยะประกันภัย', 'ทิพยประกันภัย', 'กรุงเทพประกันภัย', 'สินมั่นคงประกันภัย', 'เมืองไทยประกันภัย', 'ไทยศรีประกันภัย', 'ไทยประกันภัย', 'อินทรประกันภัย', 'ชับบ์สามัคคีประกันภัย', 'แอลเอ็มจี ประกันภัย', 'เอเชียประกันภัย 1950', 'นวกิจประกันภัย', 'ไทยวิวัฒน์ประกันภัย', 'ธนชาตประกันภัย', 'โตเกียวมารีนประกันภัย', 'เออร์โกประกันภัย'];
 // เบอร์ศูนย์รับแจ้งเหตุของแต่ละบริษัท (เบอร์สาธารณะของบริษัท ตรวจจากเว็บไซต์/ข่าวแล้ว) ใช้แสดงเมื่อแอดมินยังไม่กรอกเบอร์แจ้งเหตุเอง
 // ใส่เฉพาะบริษัทที่ยืนยันเบอร์ได้ ถ้าบริษัทไม่อยู่ในรายการ จะไม่แสดงเบอร์ (ให้ดูจากกรมธรรม์/แอดมินกรอก)
 var INS_HOTLINES = [['วิริยะ', '1557'], ['ทิพย', '1736'], ['กรุงเทพประกัน', '1620'], ['เมืองไทยประกัน', '1484'], ['ชับบ์', '1758'], ['โตเกียวมารีน', '02-257-8080']];
@@ -1044,9 +1044,9 @@ function parsePolicyText(raw) {
   var num = function (v) { return String(v || '').replace(/,/g, ''); };
   var out = {};
   // บริษัท: ต้องเป็นชื่อตามด้วย "ประกันภัย" (กัน "กรุงเทพ" ในที่อยู่) หรือชื่อภาษาอังกฤษ
-  var cores = ['วิริยะ', 'ทิพย', 'กรุงเทพ', 'สินมั่นคง', 'เมืองไทย', 'ไทยศรี', 'อินทร', 'ชับบ์สามัคคี', 'แอลเอ็มจี', 'เอเชีย', 'นวกิจ', 'ไทยวิวัฒน์', 'ธนชาต', 'โตเกียวมารีน'];
+  var cores = ['วิริยะ', 'ทิพย', 'กรุงเทพ', 'สินมั่นคง', 'เมืองไทย', 'ไทยศรี', 'อินทร', 'ชับบ์สามัคคี', 'แอลเอ็มจี', 'เอเชีย', 'นวกิจ', 'ไทยวิวัฒน์', 'ธนชาต', 'โตเกียวมารีน', 'เออร์โก'];
   for (var c = 0; c < cores.length && !out.insurer; c++) if (new RegExp(cores[c] + '\\s*(?:\\(ประเทศไทย\\)\\s*)?ประกันภัย').test(text)) out.insurer = INSURERS.filter(function (n) { return n.indexOf(cores[c]) === 0; })[0] || '';
-  if (!out.insurer) [[/viriyah/i, 'วิริยะประกันภัย'], [/dhipaya/i, 'ทิพยประกันภัย'], [/bangkok\s*insurance/i, 'กรุงเทพประกันภัย'], [/syn\s*mun\s*kong|smk/i, 'สินมั่นคงประกันภัย'], [/muang\s*thai/i, 'เมืองไทยประกันภัย'], [/thaisri/i, 'ไทยศรีประกันภัย'], [/indara/i, 'อินทรประกันภัย'], [/chubb/i, 'ชับบ์สามัคคีประกันภัย'], [/navakij/i, 'นวกิจประกันภัย'], [/thaivivat/i, 'ไทยวิวัฒน์ประกันภัย'], [/thanachart/i, 'ธนชาตประกันภัย'], [/tokio\s*marine/i, 'โตเกียวมารีนประกันภัย']].forEach(function (x) { if (!out.insurer && x[0].test(text)) out.insurer = x[1]; });
+  if (!out.insurer) [[/viriyah/i, 'วิริยะประกันภัย'], [/dhipaya/i, 'ทิพยประกันภัย'], [/bangkok\s*insurance/i, 'กรุงเทพประกันภัย'], [/syn\s*mun\s*kong|smk/i, 'สินมั่นคงประกันภัย'], [/muang\s*thai/i, 'เมืองไทยประกันภัย'], [/thaisri/i, 'ไทยศรีประกันภัย'], [/indara/i, 'อินทรประกันภัย'], [/chubb/i, 'ชับบ์สามัคคีประกันภัย'], [/navakij/i, 'นวกิจประกันภัย'], [/thaivivat/i, 'ไทยวิวัฒน์ประกันภัย'], [/thanachart/i, 'ธนชาตประกันภัย'], [/tokio\s*marine/i, 'โตเกียวมารีนประกันภัย'], [/ergo\s*insurance/i, 'เออร์โกประกันภัย']].forEach(function (x) { if (!out.insurer && x[0].test(text)) out.insurer = x[1]; });
   var cm = /(?:ประเภท(?:กรมธรรม์|ประกัน(?:ภัย)?)?|ชั้น|class|type)\s*[:\-]?\s*(?:ชั้น\s*)?(1|2\s*\+|3\s*\+|2|3)(?![\d\/.,])/i.exec(text);
   if (cm) out.insClass = 'ชั้น ' + cm[1].replace(/\s/g, '');
   var pn = pick(/กรมธรรม์เลขที่|เลขที่กรมธรรม์|เลขกรมธรรม์|หมายเลขกรมธรรม์|policy\s*(?:no|number)\.?/i, /([A-Za-z0-9][A-Za-z0-9\-\/.]{5,30})/);
@@ -1072,6 +1072,26 @@ function parsePolicyText(raw) {
   var pl = pick(/ทะเบียน(?:รถ)?(?:\s*เลขที่)?/, /((?:[0-9]\s?)?[ก-ฮ]{1,3}\s?-?\s?[0-9]{1,4})(?![0-9])/); // ทะเบียนในเอกสาร ใช้เทียบกับรถ
   if (pl) out._plate = pl.replace(/[\s\-]/g, '');
   Object.keys(out).forEach(function (k) { if (!out[k]) delete out[k]; });
+  return out;
+}
+
+// แยกเอกสาร พ.ร.บ. หรือใบเสร็จภาษีรถ (กรมการขนส่งทางบก) จากข้อความ OCR → { kind: 'act'|'tax'|'', actExp|taxExp, actStart, _plate, _no }
+// ไม่ใช่เอกสารสองแบบนี้จะคืน kind ว่าง ให้ไปอ่านเป็นกรมธรรม์ประกันภาคสมัครใจตามเดิม
+function parseActTaxText(raw) {
+  var text = String(raw || '').replace(/[๐-๙]/g, function (d) { return String(d.charCodeAt(0) - 0x0E50); }).replace(/[​ ]/g, ' ');
+  var out = { kind: '' };
+  var pl = /((?:[0-9]\s?)?[ก-ฮ]{1,3}\s?-?\s?[0-9]{1,4})(?![0-9])/.exec((/ทะเบียน(?:รถ)?(?:\s*เลขที่)?\s*[:\-]?\s*([^\n]{0,30})/.exec(text) || [])[1] || '');
+  if (pl) out._plate = pl[1].replace(/[\s\-]/g, '');
+  var after = function (re, span) { var m = re.exec(text); if (!m) return ''; var d = findDates(text.slice(m.index + m[0].length, m.index + m[0].length + (span || 40))); return d.length ? d[0].iso : ''; };
+  var isTax = /วันสิ้นอายุภาษี|ภาษีปีต่อไป|ค่าภาษีรถ|ใบเสร็จรับเงิน\s*กรมการขนส่ง/.test(text);
+  var isAct = /ผู้ประสบภัยจากรถ|พ\.\s?ร\.\s?บ|compulsory\s*motor/i.test(text) && !/ภาคสมัครใจ/.test(text);
+  if (isTax) {
+    var t = after(/วันสิ้นอายุภาษี/) || after(/วันสิ้นอายุ/);
+    if (t) { out.kind = 'tax'; out.taxExp = t; }
+  } else if (isAct) {
+    var fl = parsePolicyText(text);
+    if (fl.insExp) { out.kind = 'act'; out.actExp = fl.insExp; if (fl.insStart) out.actStart = fl.insStart; }
+  }
   return out;
 }
 
@@ -1906,7 +1926,7 @@ function carForm() {
     f('ภาษีหมดอายุ', '<input name="taxExp" type="date" value="' + v('taxExp') + '">') +
     '<div class="full fsec"><h3>ประกันภัยรถยนต์ (ตามใบกรมธรรม์)</h3></div>' +
     (policyBackendOk() ? '' : '<div class="full polwarn"><b>Apps Script ยังเป็นรุ่นเก่า</b> ข้อมูลประกันภัยที่กรอกในส่วนนี้ <b>จะไม่ถูกบันทึก</b> กรุณาวางโค้ด Code.gs ใหม่แล้ว deploy เวอร์ชันใหม่ก่อน (ดู README หัวข้อ "ติดตั้ง / อัปเดตส่วน Apps Script")</div>') +
-    '<div class="full ocrbox"><b>อ่านจากกรมธรรม์</b><div class="mute" style="font-size:13.5px;margin:2px 0 8px">ถ่ายรูปหรือเลือกไฟล์หน้า "ตารางกรมธรรม์" ระบบจะกรอกข้อมูลประกันให้ ตรวจแล้วกดบันทึก (ไฟล์นี้จะถูกเก็บเป็นไฟล์กรมธรรม์ด้วย)</div>' +
+    '<div class="full ocrbox"><b>อ่านจากกรมธรรม์ / พ.ร.บ. / ใบเสร็จภาษี</b><div class="mute" style="font-size:13.5px;margin:2px 0 8px">ถ่ายรูปหรือเลือกไฟล์ ระบบแยกให้เองว่าเป็นกรมธรรม์ประกันภัย (กรอกข้อมูลประกัน และเก็บเป็นไฟล์กรมธรรม์) พ.ร.บ. (กรอกวันหมดอายุ พ.ร.บ.) หรือใบเสร็จภาษีรถ (กรอกวันหมดอายุภาษี) ตรวจแล้วกดบันทึก</div>' +
     '<input type="file" id="polOcr" accept="image/*,application/pdf" capture="environment"><div id="polMsg" style="font-size:13.5px;margin-top:6px"></div></div>' +
     f('บริษัทประกันภัย', '<div class="insrow"><input name="insurer" list="insurers" maxlength="60" value="' + v('insurer') + '" placeholder="พิมพ์หรือเลือก"></div>' +
       '<datalist id="insurers">' + INSURERS.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>') +
@@ -2247,9 +2267,18 @@ function bindForms() {
       var data = file.type === 'application/pdf' ? await readDataUrl(file) : await shrinkTo(file, 2200, 0.9);
       if (file.type === 'application/pdf' && file.size > 4 * 1024 * 1024) throw new Error('ไฟล์ PDF ใหญ่เกิน 4 MB');
       pendingPolicy = data; // เก็บเป็นไฟล์กรมธรรม์เมื่อกดบันทึก
-      var r = await call('ocrRegDoc', { file: data, pin: S.pin }), fl = parsePolicyText(r.text);
+      var r = await call('ocrRegDoc', { file: data, pin: S.pin }), fl = parsePolicyText(r.text), at = parseActTaxText(r.text);
       var form = $('#fCar'); if (!form) return;
       var E = form.elements, got = [];
+      if (at.kind) { // พ.ร.บ. หรือใบเสร็จภาษี: กรอกเฉพาะวันหมดอายุของรายการนั้น ไม่เก็บเป็นไฟล์กรมธรรม์ประกันภาคสมัครใจ
+        pendingPolicy = null;
+        var fld = at.kind === 'act' ? 'actExp' : 'taxExp', nm = at.kind === 'act' ? 'พ.ร.บ.' : 'ภาษีรถ', prev = E[fld] && E[fld].value;
+        if (E[fld]) { E[fld].value = at[fld]; E[fld].classList.add('filled'); }
+        var pl2 = String(E['plate'].value || '').replace(/[\s\-]/g, ''), w2 = '';
+        if (at._plate && pl2 && at._plate !== pl2 && String(r.text).replace(/[\s\-]/g, '').indexOf(pl2) < 0) w2 += '<div class="cd-warn" style="margin-top:4px">ทะเบียนในเอกสารเป็น ' + esc(at._plate) + ' ไม่ตรงกับรถ ' + esc(E['plate'].value) + ' กรุณาตรวจว่าเป็นเอกสารของรถคันนี้</div>';
+        if (prev && prev > at[fld]) w2 += '<div class="cd-warn" style="margin-top:4px">วันที่ในเอกสาร (' + thDate(at[fld]) + ') ก่อนวันหมดอายุเดิมในระบบ (' + thDate(prev) + ') กรุณาตรวจว่าเป็นใบล่าสุด</div>';
+        return setMsg('<span class="cd-ok">อ่านเป็น ' + nm + ': กรอก' + nm + 'หมดอายุ ' + thDate(at[fld]) + (at.actStart ? ' (เริ่มคุ้มครอง ' + thDate(at.actStart) + ')' : '') + ' ให้แล้ว ตรวจแล้วกดบันทึก</span><div class="mute" style="font-size:13px;margin-top:3px">ไม่เก็บไฟล์นี้เป็นกรมธรรม์ประกันภัย</div>' + w2);
+      }
       Object.keys(OCR_POL_LABELS).forEach(function (k) {
         var v = fl[k]; if (!v || !E[k]) return;
         if (k === 'insClass' && INS_CLASSES.indexOf(v) < 0) return;
