@@ -1297,3 +1297,5 @@ header.carhead .hright { display:none; }
 .bdoc .mute { flex:1 1 100%; font-size:13px; }
 .bdoc select { flex:1 1 100%; margin-top:4px; }
 .batchg > button { margin-top:10px; width:100%; }
+.chg { font-size:13.5px; margin-top:4px; }
+.chg s { text-decoration:line-through; }

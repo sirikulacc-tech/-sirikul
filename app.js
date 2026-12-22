@@ -2304,7 +2304,16 @@ async function mobBatch(files) {
     } catch (e) { it.err = e.message; }
     items.push(it);
   }
-  S.mobBatch = { items: items, done: {}, cur: '' }; S.mobPick = ''; render(); window.scrollTo(0, 0);
+  S.mobBatch = { items: items, done: {}, cur: '', res: {} };
+  var gs = batchGroups();
+  for (var gi = 0; gi < gs.length; gi++) {
+    var g = gs[gi]; if (g.key[0] !== 'c') continue;
+    var car = S.cars.filter(function (c) { return c.id === g.key.slice(1); })[0]; if (!car) continue;
+    msg('<span class="mute">กำลังอัปเดตรถ ' + esc(car.plate) + ' ...</span>');
+    try { S.mobBatch.res[g.key] = await autoUpdateCar(car, g.items); S.mobBatch.done[g.key] = 1; }
+    catch (e) { S.mobBatch.res[g.key] = { err: e.message, changes: [] }; }
+  }
+  S.mobPick = ''; render(); window.scrollTo(0, 0);
 }
 function batchGroups() {
   var g = {}, order = [];
@@ -2327,16 +2336,17 @@ function batchDocSum(it) {
 }
 function batchView() {
   var b = S.mobBatch, h = '<div class="mob-t"><button class="backlink" data-act="mobbatchclear">← ปิดรายการ</button><h2>สรุปเอกสาร ' + b.items.length + ' ใบ</h2></div>';
-  h += '<div class="mute" style="font-size:13.5px;margin:0 2px 10px">ระบบอ่านและแยกเอกสารตามรถแล้ว กดเปิดฟอร์มของแต่ละคัน ตรวจข้อมูลแล้วกดบันทึก (ยังไม่บันทึกอัตโนมัติ)</div>';
+  h += '<div class="mute" style="font-size:13.5px;margin:0 2px 10px">ระบบอ่านและแยกเอกสารตามรถแล้ว รถที่มีในระบบ (ทะเบียนหรือเลขตัวถังตรงกัน) <b>อัปเดตข้อมูลให้เลย</b> ส่วนรถที่ยังไม่มีในระบบ กดเปิดฟอร์ม ตรวจแล้วกดบันทึกเอง</div>';
   batchGroups().forEach(function (g) {
     var car = g.key[0] === 'c' ? S.cars.filter(function (c) { return c.id === g.key.slice(1); })[0] : null;
     var title = g.key === 'x' ? 'อ่านไม่ได้' : g.key === 'u' ? 'ยังไม่รู้ว่าเป็นรถคันไหน' : car ? esc(car.plate) + (car.model ? ' · ' + esc(car.model) : '') : 'รถใหม่ (ยังไม่มีในระบบ)';
-    var done = b.done[g.key];
-    h += '<div class="card batchg' + (done ? ' done' : '') + '"><h2>' + title + (done ? ' <span class="cd-ok">✓ บันทึกแล้ว</span>' : '') + '</h2>' +
+    var done = b.done[g.key], rs = b.res && b.res[g.key];
+    h += '<div class="card batchg' + (done ? ' done' : '') + '"><h2>' + title + (done ? ' <span class="cd-ok">✓ ' + (rs ? 'อัปเดตแล้ว' : 'บันทึกแล้ว') + '</span>' : '') + '</h2>' +
       g.items.map(function (it) {
         return '<div class="bdoc"><b>' + (it.kind ? DOC_KIND_NAME[it.kind] : esc(it.name)) + '</b><span class="mute">' + batchDocSum(it) + '</span>' +
           (g.key === 'u' ? '<select data-act="mobbatchcar" data-i="' + it.i + '"><option value="">เลือกรถ...</option>' + S.cars.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.plate) + '</option>'; }).join('') + '</select>' : '') + '</div>';
       }).join('') +
+      (rs && rs.err ? '<div class="cd-bad chg">' + esc(rs.err) + ' (ยังไม่ได้บันทึก)</div>' : '') + (rs && !rs.err ? chgHtml(rs) : '') +
       (g.key !== 'x' && g.key !== 'u' && !done ? '<button data-act="mobbatchgo" data-g="' + g.key + '">เปิดฟอร์ม ตรวจและบันทึก</button>' : '') + '</div>';
   });
   return '<div class="mobadm">' + h + '</div>';
@@ -2348,6 +2358,46 @@ function batchOpen(key) {
   var richness = function (it) { return Object.keys(parsePolicyText(it.text)).length + (it.kind === 'pol' ? 0 : 100); }; // ใบที่ข้อมูลครบสุดใส่ท้ายสุด จะเป็นไฟล์กรมธรรม์ที่เก็บ (สติกเกอร์/ใบเสร็จมาก่อน)
   g.items.slice().sort(function (a, b) { return richness(a) - richness(b); }).forEach(function (it) { if (it.kind === 'reg') applyRegOcr({ text: it.text }, it.data); else { if (!car) applyNewCarFromPolicy(it.text); applyPolicyOcr({ text: it.text }, it.data); } });
   toast('กรอกให้จาก ' + g.items.length + ' เอกสาร ตรวจแล้วกดบันทึก', 'ok');
+}
+/* ---------- ทะเบียนตรงกับรถในระบบ: อัปเดตข้อมูลรถให้เลย ไม่ต้องเปิดฟอร์ม (รถที่ยังไม่มีในระบบยังเปิดฟอร์มรถใหม่ตามเดิม) ----------
+   ไม่เขียนทับด้วยเอกสารที่เก่ากว่าข้อมูลในระบบ (วันหมดอายุย้อนหลัง) และสำเนาทะเบียนเติมเฉพาะช่องที่ยังว่าง */
+var CAR_SAVE_KEYS = ['id','plate','province','vtype','plateColor','model','year','color','fuel','vin','engineNo','actExp','taxExp','insExp','insurer','insClass','insPolicyNo','insStart','insSum','insDeduct','insRepair','insAgent','insPhone','insNote','useMode'];
+var CHG_LABELS = { actExp: 'พ.ร.บ.หมดอายุ', taxExp: 'ภาษีหมดอายุ', insExp: 'ประกันหมดอายุ', insStart: 'ประกันเริ่มคุ้มครอง', insurer: 'บริษัทประกัน', insClass: 'ชั้นประกัน', insPolicyNo: 'เลขกรมธรรม์', insSum: 'ทุนประกัน', insDeduct: 'ค่าเสียหายส่วนแรก', insPhone: 'เบอร์แจ้งเหตุ', insRepair: 'ซ่อมห้าง/อู่', insPremium: 'เบี้ยประกันรวม', vin: 'เลขตัวถัง', engineNo: 'เลขเครื่อง', model: 'ยี่ห้อ/รุ่น', year: 'ปี', color: 'สี', fuel: 'เชื้อเพลิง', province: 'จังหวัด', vtype: 'ประเภทรถ' };
+function carUpdateFromDocs(car, items) {
+  var o = {}, changes = [], skipped = [], regDoc = '', polDoc = '', polRich = -1;
+  CAR_SAVE_KEYS.forEach(function (k) { if (car[k] !== undefined) o[k] = car[k]; });
+  var setF = function (k, v) { if (v === undefined || v === '' || v == null) return; if (String(o[k] == null ? '' : o[k]) === String(v)) return; changes.push([k, o[k] || '', v]); o[k] = v; };
+  var older = function (k, v, name) { if (o[k] && v && String(v) < String(o[k])) { skipped.push(name + ' ในเอกสาร (' + thDate(v) + ') เก่ากว่าในระบบ (' + thDate(o[k]) + ') จึงไม่เขียนทับ'); return true; } return false; };
+  items.forEach(function (it) {
+    var at = parseActTaxText(it.text);
+    if (it.kind === 'act') { if (!older('actExp', at.actExp, 'พ.ร.บ.')) setF('actExp', at.actExp); }
+    else if (it.kind === 'tax') { if (!older('taxExp', at.taxExp, 'ภาษี')) setF('taxExp', at.taxExp); }
+    else if (it.kind === 'pol') {
+      var fl = parsePolicyText(it.text);
+      if (older('insExp', fl.insExp, 'ประกัน')) return;
+      ['insurer', 'insClass', 'insPolicyNo', 'insStart', 'insExp', 'insSum', 'insDeduct', 'insPhone', 'insRepair'].forEach(function (k) { setF(k, fl[k]); });
+      if (fl.insPremium) { if (String(o.insPremium || '') !== String(fl.insPremium)) changes.push(['insPremium', '', fl.insPremium]); o.insPremium = fl.insPremium; }
+      var rich = Object.keys(fl).length; if (rich >= polRich) { polRich = rich; polDoc = it.data; }
+    } else if (it.kind === 'reg') {
+      var rf = parseRegText(it.text);
+      ['vin', 'engineNo', 'model', 'year', 'color', 'fuel', 'province', 'vtype'].forEach(function (k) { if (!o[k]) setF(k, rf[k]); });
+      regDoc = it.data;
+    }
+  });
+  if (polDoc) o.policyDoc = polDoc; if (regDoc) o.regDoc = regDoc;
+  return { o: o, changes: changes, skipped: skipped, files: (polDoc ? 1 : 0) + (regDoc ? 1 : 0) };
+}
+async function autoUpdateCar(car, items) {
+  var u = carUpdateFromDocs(car, items);
+  if (!u.changes.length && !u.files) return { changes: [], skipped: u.skipped, noop: true };
+  u.o.pin = S.pin; await call('saveCar', u.o); await load();
+  return { changes: u.changes, skipped: u.skipped, files: u.files };
+}
+function chgHtml(res) {
+  var fmt = function (k, v) { return /Exp$|Start$/.test(k) && v ? thDate(v) : esc(v || '-'); };
+  return (res.changes.length ? res.changes.map(function (c) { return '<div class="chg"><b>' + CHG_LABELS[c[0]] + '</b> ' + (c[1] ? '<s class="mute">' + fmt(c[0], c[1]) + '</s> → ' : '') + fmt(c[0], c[2]) + '</div>'; }).join('') : '<div class="mute">ข้อมูลตรงกับในระบบอยู่แล้ว ไม่มีอะไรเปลี่ยน</div>') +
+    (res.files ? '<div class="mute chg">เก็บไฟล์เอกสารแล้ว ' + res.files + ' ไฟล์</div>' : '') +
+    (res.skipped || []).map(function (t) { return '<div class="cd-warn chg">' + esc(t) + '</div>'; }).join('');
 }
 // หมุนรูป (องศา 90/270) ด้วย canvas คืน dataURL ใหม่ ใช้เมื่อเอกสารถูกถ่ายเอียง/ตะแคงจน OCR อ่านไม่ออก
 function rotateDataUrl(url, deg) {
@@ -2384,7 +2434,11 @@ async function mobSnap(file) {
     var oa = await ocrAuto(data), r = oa.r, kind = oa.kind, car = findCarInText(r.text); data = oa.data;
     if (!kind) return msg('<span class="cd-warn">อ่านไม่ออกว่าเป็นเอกสารอะไร ลองถ่ายให้ตรง ชัด ไม่มีแสงสะท้อน หรือเลือกเมนูด้านล่างแทน</span>');
     if (!car && kind !== 'reg' && kind !== 'pol') return msg('<span class="cd-warn">อ่านเป็น' + DOC_KIND_NAME[kind] + ' แต่ไม่พบทะเบียนในเอกสารที่ตรงกับรถในระบบ กรุณาเลือกจากเมนูด้านล่างว่าเป็นของรถคันไหน</span>');
-    S.edit = car ? car.id : ''; S.carForm = true; S.mobPick = ''; render(); window.scrollTo(0, 0);
+    if (car) { // ทะเบียน/เลขตัวถังตรงกับรถในระบบ: อัปเดตให้เลย
+      var res = await autoUpdateCar(car, [{ kind: kind, text: r.text, data: data }]);
+      return msg('<div class="cd-ok"><b>อัปเดตรถ ' + esc(car.plate) + ' แล้ว</b> (อ่านเป็น' + DOC_KIND_NAME[kind] + ')</div>' + chgHtml(res));
+    }
+    S.edit = ''; S.carForm = true; S.mobPick = ''; render(); window.scrollTo(0, 0);
     if (kind === 'reg') applyRegOcr(r, data); else { if (!car) applyNewCarFromPolicy(r.text); applyPolicyOcr(r, data); }
     toast('อ่านเป็น' + DOC_KIND_NAME[kind] + (car ? ' ของรถ ' + car.plate : ' (รถที่ยังไม่มีในระบบ เปิดฟอร์มรถใหม่ให้)') + ' กรอกให้แล้ว ตรวจแล้วกดบันทึก', 'ok');
     var box = $(kind === 'reg' ? '#ocrMsg' : '#polMsg'); if (box) box.scrollIntoView({ block: 'center' });
