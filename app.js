@@ -1061,12 +1061,17 @@ function parsePolicyText(raw) {
   }
   if (!en && en0) en = en0; // มีแต่วันสิ้นสุด (เช่น สติกเกอร์กรมธรรม์) ก็เก็บไว้
   if (st) out.insStart = st; if (en) out.insExp = en;
-  var sum = num(pick(/ทุนประกัน(?:ภัย)?|จำนวนเงินเอาประกัน|sum\s*insured/i, /([\d,]{5,}(?:\.\d{1,2})?)/)); if (sum && Number(sum) >= 10000) out.insSum = sum;
+  // ทุนประกัน: ป้ายทุนประกัน/จำนวนเงินเอาประกัน ก่อน แล้วค่อยเป็นความเสียหายต่อตัวรถ (กรมธรรม์ตารางแบบรถ EV ไม่มีป้ายทุน) ส่วน "SUM INSURED" เป็นหัวตารางที่ตามด้วยวงเงินรับผิดต่อบุคคลภายนอก จึงใช้เป็นทางสุดท้าย
+  var vehLab = /ความเสียหายต่อตัวรถ|รถยนต์สูญหาย\s*\/?\s*ไฟไหม้/;
+  var sum = num(pick(/ทุนประกัน(?:ภัย)?|จำนวนเงินเอาประกัน/i, /([\d,]{5,}(?:\.\d{1,2})?)/) || pick(vehLab, /([\d,]{6,}(?:\.\d{1,2})?)/) || pick(/sum\s*insured/i, /([\d,]{5,}(?:\.\d{1,2})?)/)); if (sum && Number(sum) >= 10000) out.insSum = sum;
   var prem = num(pick(/รวมเป็นเงิน/i, /([\d,]+\.\d{2})/) || pick(/เบี้ยประกัน(?:ภัย)?\s*รวม(?:ภาษี)?(?:อากร)?|เบี้ยรวม|รวมเบี้ยประกัน|total\s*premium/i, /([\d,]+\.\d{2}|[\d,]{3,})/) || pick(/เบี้ยประกัน(?:ภัย)?/i, /([\d,]+\.\d{2})/));
   if (prem && Number(prem) > 0) out.insPremium = prem;
   var dl = lines.filter(function (l) { return /ค่าเสียหายส่วนแรก|deductible|excess/i.test(l); })[0] || '';
+  var vi = -1; lines.forEach(function (l, i) { if (vi < 0 && /ความเสียหายต่อตัวรถ/.test(l)) vi = i; });
+  var vded = ''; if (vi >= 0) for (var q = vi; q <= vi + 3 && q < lines.length && !vded; q++) if (/ส่วนแรก|deductible/i.test(lines[q])) { var dm = /([\d,]{3,})(?:\.\d+)?\s*(?:บาท|baht)/i.exec(lines[q]) || /([\d,]{3,})/.exec(lines[q + 1] || ''); if (dm) vded = num(dm[1]); } // ส่วนแรกของความเสียหายต่อตัวรถ (ไม่ใช่ของทรัพย์สินบุคคลภายนอก)
   var ded = dl && !/ไม่มี|none|nil|(?:ค่าเสียหายส่วนแรก|deductible|excess)\s*[-–—]/i.test(dl) ? num(pick(/ค่าเสียหายส่วนแรก|deductible|excess/i, /([\d,]{3,}(?:\.\d{1,2})?)/)) : ''; // "ไม่มี" = ไม่มีค่าเสียหายส่วนแรก
-  if (ded && Number(ded) > 0 && !(lines.indexOf(dl) >= 0 && /ไม่มี|none|nil/i.test(lines[lines.indexOf(dl) + 1] || '') && !/[\d]{3,}/.test(dl))) out.insDeduct = ded;
+  if (vded && Number(vded) > 0) out.insDeduct = vded;
+  else if (ded && Number(ded) > 0 && !(lines.indexOf(dl) >= 0 && /ไม่มี|none|nil/i.test(lines[lines.indexOf(dl) + 1] || '') && !/[\d]{3,}/.test(dl))) out.insDeduct = ded;
   var rh = text.search(/ซ่อมห้าง|ซ่อมศูนย์/), ru = text.search(/ซ่อมอู่/);
   if (rh >= 0 && ru >= 0) { /* มีทั้งสองคำ = ช่องติ๊กเลือก OCR แยกไม่ได้ว่าติ๊กอันไหน ปล่อยว่างให้เลือกเอง */ }
   else if (rh >= 0) out.insRepair = 'ซ่อมห้าง'; else if (ru >= 0) out.insRepair = 'ซ่อมอู่';
@@ -2269,6 +2274,19 @@ function docKind(text) {
   if (fl.insPolicyNo || fl.insExp || fl.insurer) return 'pol';
   return '';
 }
+// รถที่ยังไม่มีในระบบ: ดึงข้อมูลรถจากกรมธรรม์/สติกเกอร์ (เลขตัวถัง เลขเครื่อง ยี่ห้อรุ่น ปี ทะเบียน/ป้ายแดง) ใส่ฟอร์มรถใหม่เฉพาะช่องที่ยังว่าง
+function applyNewCarFromPolicy(text) {
+  var form = $('#fCar'); if (!form) return [];
+  var E = form.elements, rf = parseRegText(text), fl = parsePolicyText(text), got = [], put = function (k, v, label) { if (v && E[k] && !E[k].value) { E[k].value = v; E[k].classList.add('filled'); got.push(label); } };
+  var yr = /ปี\s*\/?\s*รุ่น\s*[:\-]?\s*(\d{4})/.exec(String(text).replace(/[๐-๙]/g, function (d) { return String(d.charCodeAt(0) - 0x0E50); }));
+  var red = /ป้ายแดง/.test(text);
+  put('plate', red ? 'ป้ายแดง' : fl._plate, 'ทะเบียน');
+  if (red && E['plateColor']) E['plateColor'].value = 'red';
+  put('vin', rf.vin, 'เลขตัวถัง'); put('engineNo', rf.engineNo, 'เลขเครื่อง'); put('model', rf.model, 'ยี่ห้อ/รุ่น');
+  put('year', yr ? String(Number(yr[1]) > 2400 ? Number(yr[1]) - 543 : Number(yr[1])) : '', 'ปี');
+  put('fuel', /รถยนต์ไฟฟ้า|\bBEV\b|battery\s*electric/i.test(text) ? 'ไฟฟ้า' : '', 'เชื้อเพลิง');
+  return got;
+}
 var DOC_KIND_NAME = { act: 'พ.ร.บ.', tax: 'ใบเสร็จภาษีรถ', pol: 'กรมธรรม์ประกันภัย', reg: 'สำเนาทะเบียน' };
 // ถ่าย/แนบหลายใบพร้อมกัน: อ่านทีละใบ แยกชนิด หารถ แล้วสรุปเป็นกลุ่มตามรถ ให้กดเปิดฟอร์มของแต่ละคัน (ข้อมูลของรถคันเดียวกันรวมในฟอร์มเดียว)
 var MOB_MAX = 8;
@@ -2291,7 +2309,8 @@ async function mobBatch(files) {
 function batchGroups() {
   var g = {}, order = [];
   (S.mobBatch ? S.mobBatch.items : []).forEach(function (it, i) {
-    var k = it.err || !it.kind ? 'x' : it.carId ? 'c' + it.carId : it.kind === 'reg' ? 'n' + i : 'u';
+    var vin = it.kind === 'reg' || it.kind === 'pol' ? parseRegText(it.text).vin : '';
+    var k = it.err || !it.kind ? 'x' : it.carId ? 'c' + it.carId : (it.kind === 'reg' || it.kind === 'pol') ? (vin ? 'v' + vin : 'n' + i) : 'u';
     if (!g[k]) { g[k] = { key: k, items: [] }; order.push(k); }
     g[k].items.push(Object.assign({ i: i }, it));
   });
@@ -2311,7 +2330,7 @@ function batchView() {
   h += '<div class="mute" style="font-size:13.5px;margin:0 2px 10px">ระบบอ่านและแยกเอกสารตามรถแล้ว กดเปิดฟอร์มของแต่ละคัน ตรวจข้อมูลแล้วกดบันทึก (ยังไม่บันทึกอัตโนมัติ)</div>';
   batchGroups().forEach(function (g) {
     var car = g.key[0] === 'c' ? S.cars.filter(function (c) { return c.id === g.key.slice(1); })[0] : null;
-    var title = g.key === 'x' ? 'อ่านไม่ได้' : g.key === 'u' ? 'ยังไม่รู้ว่าเป็นรถคันไหน' : car ? esc(car.plate) + (car.model ? ' · ' + esc(car.model) : '') : 'รถใหม่ (จากสำเนาทะเบียน)';
+    var title = g.key === 'x' ? 'อ่านไม่ได้' : g.key === 'u' ? 'ยังไม่รู้ว่าเป็นรถคันไหน' : car ? esc(car.plate) + (car.model ? ' · ' + esc(car.model) : '') : 'รถใหม่ (ยังไม่มีในระบบ)';
     var done = b.done[g.key];
     h += '<div class="card batchg' + (done ? ' done' : '') + '"><h2>' + title + (done ? ' <span class="cd-ok">✓ บันทึกแล้ว</span>' : '') + '</h2>' +
       g.items.map(function (it) {
@@ -2327,7 +2346,7 @@ function batchOpen(key) {
   var car = key[0] === 'c' ? S.cars.filter(function (c) { return c.id === key.slice(1); })[0] : null;
   S.edit = car ? car.id : ''; S.carForm = true; S.mobBatch.cur = key; render(); window.scrollTo(0, 0);
   var richness = function (it) { return Object.keys(parsePolicyText(it.text)).length + (it.kind === 'pol' ? 0 : 100); }; // ใบที่ข้อมูลครบสุดใส่ท้ายสุด จะเป็นไฟล์กรมธรรม์ที่เก็บ (สติกเกอร์/ใบเสร็จมาก่อน)
-  g.items.slice().sort(function (a, b) { return richness(a) - richness(b); }).forEach(function (it) { if (it.kind === 'reg') applyRegOcr({ text: it.text }, it.data); else applyPolicyOcr({ text: it.text }, it.data); });
+  g.items.slice().sort(function (a, b) { return richness(a) - richness(b); }).forEach(function (it) { if (it.kind === 'reg') applyRegOcr({ text: it.text }, it.data); else { if (!car) applyNewCarFromPolicy(it.text); applyPolicyOcr({ text: it.text }, it.data); } });
   toast('กรอกให้จาก ' + g.items.length + ' เอกสาร ตรวจแล้วกดบันทึก', 'ok');
 }
 // หมุนรูป (องศา 90/270) ด้วย canvas คืน dataURL ใหม่ ใช้เมื่อเอกสารถูกถ่ายเอียง/ตะแคงจน OCR อ่านไม่ออก
@@ -2364,10 +2383,10 @@ async function mobSnap(file) {
     var data = file.type === 'application/pdf' ? await readDataUrl(file) : await shrinkTo(file, 2200, 0.9);
     var oa = await ocrAuto(data), r = oa.r, kind = oa.kind, car = findCarInText(r.text); data = oa.data;
     if (!kind) return msg('<span class="cd-warn">อ่านไม่ออกว่าเป็นเอกสารอะไร ลองถ่ายให้ตรง ชัด ไม่มีแสงสะท้อน หรือเลือกเมนูด้านล่างแทน</span>');
-    if (!car && kind !== 'reg') return msg('<span class="cd-warn">อ่านเป็น' + DOC_KIND_NAME[kind] + ' แต่ไม่พบทะเบียนในเอกสารที่ตรงกับรถในระบบ กรุณาเลือกจากเมนูด้านล่างว่าเป็นของรถคันไหน</span>');
+    if (!car && kind !== 'reg' && kind !== 'pol') return msg('<span class="cd-warn">อ่านเป็น' + DOC_KIND_NAME[kind] + ' แต่ไม่พบทะเบียนในเอกสารที่ตรงกับรถในระบบ กรุณาเลือกจากเมนูด้านล่างว่าเป็นของรถคันไหน</span>');
     S.edit = car ? car.id : ''; S.carForm = true; S.mobPick = ''; render(); window.scrollTo(0, 0);
-    if (kind === 'reg') applyRegOcr(r, data); else applyPolicyOcr(r, data);
-    toast('อ่านเป็น' + DOC_KIND_NAME[kind] + (car ? ' ของรถ ' + car.plate : ' (รถใหม่)') + ' กรอกให้แล้ว ตรวจแล้วกดบันทึก', 'ok');
+    if (kind === 'reg') applyRegOcr(r, data); else { if (!car) applyNewCarFromPolicy(r.text); applyPolicyOcr(r, data); }
+    toast('อ่านเป็น' + DOC_KIND_NAME[kind] + (car ? ' ของรถ ' + car.plate : ' (รถที่ยังไม่มีในระบบ เปิดฟอร์มรถใหม่ให้)') + ' กรอกให้แล้ว ตรวจแล้วกดบันทึก', 'ok');
     var box = $(kind === 'reg' ? '#ocrMsg' : '#polMsg'); if (box) box.scrollIntoView({ block: 'center' });
   } catch (e) { msg('<span class="cd-bad">' + esc(e.message) + '</span>'); }
 }
