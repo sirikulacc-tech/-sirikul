@@ -198,6 +198,7 @@ function api(action, payload) {
       case 'saveCar': requirePin_(payload.pin); return ok_(saveCar_(payload));
       case 'carPrivate': requirePin_(payload.pin); return ok_(carPrivate_());
       case 'setCarActive': requirePin_(payload.pin); return ok_(setCarActive_(payload));
+      case 'mergeCars': requirePin_(payload.pin); return ok_(mergeCars_(payload));
       case 'setCarModes': requirePin_(payload.pin); return ok_(setCarModes_(payload));
       case 'cancelTrip': requirePin_(payload.pin); return ok_(cancelTrip_(payload));
       case 'cancelReservationAdmin': requirePin_(payload.pin); return ok_(cancelReservation_(payload, true));
@@ -567,6 +568,34 @@ function setCarModes_(p) {
       if (String(car.useMode || '') !== v) { car.useMode = v; writeRow_(sheet_('cars'), car._row, 'cars', car); changed++; }
     });
     return { changed: changed };
+  });
+}
+
+// รวมรถที่ซ้ำกัน: เอาข้อมูลของรถ from ไปเติมช่องที่ว่างของรถ to (วันหมดอายุใช้ค่าที่ใหม่กว่า) ย้ายประวัติทั้งหมดมาไว้ใต้ทะเบียนของ to
+// แล้วนำรถ from ออกจากรายการ (active = N) ไม่ลบข้อมูลหรือไฟล์ใน Drive
+function mergeCars_(p) {
+  if (!p.from || !p.to || p.from === p.to) throw new Error('เลือกรถที่จะรวมให้ครบและต้องเป็นคนละคัน');
+  return lock_(function () {
+    const cars = readRows_('cars');
+    const from = cars.filter(function (c) { return c.id === p.from; })[0];
+    const to = cars.filter(function (c) { return c.id === p.to; })[0];
+    if (!from || !to) throw new Error('ไม่พบรถ');
+    if (readRows_('usage').some(function (u) { return u.plate === from.plate && u.status === 'open'; })) throw new Error('รถ ' + from.plate + ' ยังถูกเบิกอยู่ ให้คืนรถหรือยกเลิกรายการก่อน');
+    const skip = ['id', 'plate', 'active', 'insPremium'];
+    const latest = ['actExp', 'taxExp', 'insExp'];
+    const rec = Object.assign({}, to);
+    SCHEMA.cars.cols.forEach(function (c) {
+      const k = c[0]; if (skip.indexOf(k) >= 0) return;
+      const a = String(rec[k] == null ? '' : rec[k]), b = String(from[k] == null ? '' : from[k]);
+      if (!b) return;
+      if (!a || (latest.indexOf(k) >= 0 && b > a)) rec[k] = from[k];
+    });
+    if (!rec.insPremium && from.insPremium) rec.insPremium = from.insPremium;
+    writeRow_(sheet_('cars'), to._row, 'cars', rec);
+    if (from.plate !== to.plate) renamePlate_(from.plate, to.plate);
+    from.active = 'N';
+    writeRow_(sheet_('cars'), from._row, 'cars', from);
+    return { id: to.id, merged: from.id };
   });
 }
 

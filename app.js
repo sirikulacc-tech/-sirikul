@@ -1958,7 +1958,26 @@ function carForm() {
     f('ไฟล์กรมธรรม์ (รูปหรือ PDF ไม่เกิน 4 MB)' + (e.insDocId ? ' — มีไฟล์เดิม เลือกใหม่เพื่อแทนที่' : ''), '<input type="file" id="polFile" accept="image/*,application/pdf">', true) +
     f('สำเนาทะเบียนรถ (รูปหรือ PDF ไม่เกิน 4 MB)' + (e.regDocId ? ' — มีไฟล์เดิม เลือกใหม่เพื่อแทนที่' : ''), '<input type="file" id="regFile" accept="image/*,application/pdf">', true) +
     '</div><button type="submit">' + (e.id ? 'บันทึกการแก้ไข' : 'เพิ่มรถ') + '</button>' +
-    '<button type="button" class="ghost" data-act="closecar">ยกเลิก</button></form>';
+    '<button type="button" class="ghost" data-act="closecar">ยกเลิก</button></form>' + mergeBox(e);
+}
+// รถซ้ำกัน (เช่นเพิ่มซ้ำจากเอกสารคนละใบ): รวมรถคันที่เปิดอยู่นี้เข้ากับอีกคัน ประวัติย้ายตามไป ไม่ลบข้อมูล
+function mergeBox(e) {
+  if (!e.id) return '';
+  var others = S.cars.filter(function (c) { return c.id !== e.id; });
+  if (!others.length) return '';
+  return '<div class="card noprint" id="mergeBox"><h3>รถคันนี้ซ้ำกับคันอื่น?</h3><div class="mute" style="font-size:13.5px;margin-bottom:8px">รวมรถ <b>' + esc(e.plate) + '</b> เข้ากับคันที่เลือก: ข้อมูลที่คันนั้นยังว่างจะเติมจากคันนี้ ประวัติทั้งหมดย้ายไปอยู่ใต้ทะเบียนของคันนั้น แล้วคันนี้ถูกนำออกจากรายการ (ไม่ลบข้อมูล)</div>' +
+    '<select id="mergeTo"><option value="">เลือกรถที่จะรวมเข้าด้วย</option>' + others.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.plate) + (c.model ? ' · ' + esc(c.model) : '') + '</option>'; }).join('') + '</select>' +
+    '<button type="button" class="ghost" data-act="mergecar" data-id="' + esc(e.id) + '">รวมรถ</button></div>';
+}
+async function mergeCar(fromId) {
+  var to = $('#mergeTo') && $('#mergeTo').value; if (!to) return toast('เลือกรถที่จะรวมเข้าด้วยก่อน', 'err');
+  var a = S.cars.filter(function (c) { return c.id === fromId; })[0], b = S.cars.filter(function (c) { return c.id === to; })[0]; if (!a || !b) return;
+  if (!(await askConfirm('รวมรถ ' + a.plate + ' เข้ากับ ' + b.plate + '?\nประวัติทั้งหมดของ ' + a.plate + ' จะย้ายมาอยู่ใต้ ' + b.plate + ' และ ' + a.plate + ' จะถูกนำออกจากรายการ (นำกลับมาใช้ได้ แต่ประวัติที่ย้ายแล้วไม่ย้ายกลับ)', 'รวมรถ'))) return;
+  try {
+    await call('mergeCars', { from: fromId, to: to, pin: S.pin });
+    S.edit = ''; S.carForm = false; toast('รวมรถ ' + a.plate + ' เข้ากับ ' + b.plate + ' แล้ว', 'ok');
+    await load(); render();
+  } catch (e) { toast(e.message, 'err'); }
 }
 
 function festBanner(size) { return window.FEST ? FEST.banner(size) : ''; }
@@ -2742,6 +2761,7 @@ function bindForms() {
       else if (a === 'editcar') { S.edit = b.dataset.id; S.carForm = true; render(); focusCarForm(); }
       else if (a === 'newcar') { S.edit = ''; S.carForm = true; S.asub = 'cars'; render(); focusCarForm(); }
       else if (a === 'closecar') { S.edit = ''; S.carForm = false; S.tl = ''; S.drvForm = false; S.drvEdit = ''; render(); }
+      else if (a === 'mergecar') mergeCar(b.dataset.id);
       else if (a === 'removecar') setCarActive(b.dataset.id, 'N');
       else if (a === 'restorecar') setCarActive(b.dataset.id, 'Y');
       else if (a === 'addservice') { S.mopen = true; S.mdef = SERVICE; render(); var f = $('#fMaint'); if (f) f.scrollIntoView(); }
