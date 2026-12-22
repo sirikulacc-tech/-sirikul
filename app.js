@@ -1591,8 +1591,8 @@ function viewAdminMobile() {
   h += fbm + '<div class="mob-hero">' + (S.logo && !fbm ? '<div class="mh-logo">' + logoImg() + '</div>' : '') + '<div><b>แอดมิน · เมนูถ่ายเอกสาร</b><span>ถ่ายรูปเอกสาร ระบบอ่านข้อมูลให้ ตรวจแล้วกดบันทึก</span></div></div>' +
     (S.pinRequired ? '' : '<div class="pinwarn">' + ic('shield', 16) + '<span><b>ยังไม่เปิดรหัสแอดมิน</b> ใครสแกน QR ก็เข้าหน้านี้ได้</span></div>') +
     '<div class="mlist">' +
-    '<label class="mrow primary snap"><span class="mr-ic">📸</span><span class="mr-tx"><b>ถ่ายเอกสาร (ระบบแยกชนิดให้เอง)</b><span>พ.ร.บ. · ใบเสร็จภาษี · กรมธรรม์ · สำเนาทะเบียน ถ่ายแล้วระบบอ่านและกรอกให้</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*" capture="environment"></label>' +
-    '<label class="mrow snap2"><span class="mr-ic">🗂️</span><span class="mr-tx"><b>แนบหลายไฟล์ / PDF พร้อมกัน</b><span>เลือกได้ครั้งละไม่เกิน 8 ใบ ระบบแยกตามรถให้</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*,application/pdf" multiple></label>' +
+    '<label class="mrow primary snap"><span class="mr-ic">📸</span><span class="mr-tx"><b>ถ่ายเอกสาร / เลือกรูปที่ถ่ายไว้</b><span>เปิดกล้องหรือเลือกจากแกลเลอรี่ได้ (เลือกหลายใบพร้อมกัน ไม่เกิน 8) ระบบแยกชนิดและกรอกให้</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*,application/pdf" multiple></label>' +
+    '<label class="mrow snap2"><span class="mr-ic">📷</span><span class="mr-tx"><b>เปิดกล้องถ่ายทันที</b><span>ถ่ายทีละใบ ไม่ต้องผ่านหน้าเลือกไฟล์</span></span><span class="mr-go" aria-hidden="true">›</span><input type="file" class="mobsnap" accept="image/*" capture="environment"></label>' +
     '<div id="mobSnapMsg" class="snapmsg"></div>' +
     mobRow('mobnew', '📷', 'เพิ่มรถใหม่', 'ถ่ายสำเนาทะเบียน ระบบกรอกข้อมูลรถให้', '') +
     mobRow('mobpick', '🧾', 'ถ่ายสำเนาทะเบียน (รถที่มีอยู่)', 'อ่านข้อมูลและเก็บเป็นสำเนาทะเบียนของรถคันนั้น', ' data-for="reg"') +
@@ -1920,7 +1920,7 @@ function carForm() {
   var f = function (label, input, full) { return '<div class="' + (full ? 'full' : '') + '"><label>' + label + '</label>' + input + '</div>'; };
   return '<form class="card noprint" id="fCar"><div class="dhead"><h2>' + (e.id ? 'แก้ไขรถ ' + esc(e.plate) : 'เพิ่มรถคันใหม่') + '</h2><button type="button" class="dclose" data-act="closecar" aria-label="ปิด">✕</button></div>' +
     '<div class="ocrbox"><b>อ่านจากสำเนาทะเบียน</b><div class="mute" style="font-size:13.5px;margin:2px 0 8px">ถ่ายรูปหรือเลือกไฟล์สแกนหน้ารายการจดทะเบียน ระบบจะกรอกข้อมูลให้ ตรวจแล้วกดบันทึก (ไฟล์นี้จะถูกเก็บเป็นสำเนาทะเบียนด้วย)</div>' +
-    '<input type="file" id="ocrFile" accept="image/*,application/pdf" capture="environment"><div id="ocrMsg" style="font-size:13.5px;margin-top:6px"></div></div>' +
+    '<input type="file" id="ocrFile" accept="image/*,application/pdf"><div id="ocrMsg" style="font-size:13.5px;margin-top:6px"></div></div>' +
     '<input type="hidden" name="id" value="' + v('id') + '">' +
     '<div class="fgrid">' +
     f('ทะเบียน', '<input name="plate" required maxlength="20" value="' + v('plate') + '" placeholder="เช่น 1กข 1234">') +
@@ -1941,7 +1941,7 @@ function carForm() {
     '<div class="full fsec"><h3>ประกันภัยรถยนต์ (ตามใบกรมธรรม์)</h3></div>' +
     (policyBackendOk() ? '' : '<div class="full polwarn"><b>Apps Script ยังเป็นรุ่นเก่า</b> ข้อมูลประกันภัยที่กรอกในส่วนนี้ <b>จะไม่ถูกบันทึก</b> กรุณาวางโค้ด Code.gs ใหม่แล้ว deploy เวอร์ชันใหม่ก่อน (ดู README หัวข้อ "ติดตั้ง / อัปเดตส่วน Apps Script")</div>') +
     '<div class="full ocrbox"><b>อ่านจากกรมธรรม์ / พ.ร.บ. / ใบเสร็จภาษี</b><div class="mute" style="font-size:13.5px;margin:2px 0 8px">ถ่ายรูปหรือเลือกไฟล์ ระบบแยกให้เองว่าเป็นกรมธรรม์ประกันภัย (กรอกข้อมูลประกัน และเก็บเป็นไฟล์กรมธรรม์) พ.ร.บ. (กรอกวันหมดอายุ พ.ร.บ.) หรือใบเสร็จภาษีรถ (กรอกวันหมดอายุภาษี) ตรวจแล้วกดบันทึก</div>' +
-    '<input type="file" id="polOcr" accept="image/*,application/pdf" capture="environment"><div id="polMsg" style="font-size:13.5px;margin-top:6px"></div></div>' +
+    '<input type="file" id="polOcr" accept="image/*,application/pdf"><div id="polMsg" style="font-size:13.5px;margin-top:6px"></div></div>' +
     f('บริษัทประกันภัย', '<div class="insrow"><input name="insurer" list="insurers" maxlength="60" value="' + v('insurer') + '" placeholder="พิมพ์หรือเลือก"></div>' +
       '<datalist id="insurers">' + INSURERS.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>') +
     f('ประเภท/ชั้นประกัน', '<select name="insClass"><option value="">เลือก</option>' + INS_CLASSES.map(function (x) { return '<option' + (e.insClass === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + (e.insClass && INS_CLASSES.indexOf(e.insClass) < 0 ? '<option selected>' + v('insClass') + '</option>' : '') + '</select>') +
