@@ -1049,24 +1049,27 @@ function parsePolicyText(raw) {
   if (!out.insurer) [[/viriyah/i, 'วิริยะประกันภัย'], [/dhipaya/i, 'ทิพยประกันภัย'], [/bangkok\s*insurance/i, 'กรุงเทพประกันภัย'], [/syn\s*mun\s*kong|smk/i, 'สินมั่นคงประกันภัย'], [/muang\s*thai/i, 'เมืองไทยประกันภัย'], [/thaisri/i, 'ไทยศรีประกันภัย'], [/indara/i, 'อินทรประกันภัย'], [/chubb/i, 'ชับบ์สามัคคีประกันภัย'], [/navakij/i, 'นวกิจประกันภัย'], [/thaivivat/i, 'ไทยวิวัฒน์ประกันภัย'], [/thanachart/i, 'ธนชาตประกันภัย'], [/tokio\s*marine/i, 'โตเกียวมารีนประกันภัย'], [/ergo\s*insurance/i, 'เออร์โกประกันภัย']].forEach(function (x) { if (!out.insurer && x[0].test(text)) out.insurer = x[1]; });
   var cm = /(?:ประเภท(?:กรมธรรม์|ประกัน(?:ภัย)?)?|ชั้น|class|type)\s*[:\-]?\s*(?:ชั้น\s*)?(1|2\s*\+|3\s*\+|2|3)(?![\d\/.,])/i.exec(text);
   if (cm) out.insClass = 'ชั้น ' + cm[1].replace(/\s/g, '');
-  var pn = pick(/กรมธรรม์เลขที่|เลขที่กรมธรรม์|เลขกรมธรรม์|หมายเลขกรมธรรม์|policy\s*(?:no|number)\.?/i, /([A-Za-z0-9][A-Za-z0-9\-\/.]{5,30})/);
+  var pn = pick(/กรมธรรม์(?:ประกันภัย)?เลขที่|เลขที่กรมธรรม์|เลขกรมธรรม์|หมายเลขกรมธรรม์|policy\s*(?:no|number)\.?|^กรมธรรม์(?=\s*\d)/i, /((?=[A-Za-z0-9ก-ฮ\-\/.]*\d{4})[A-Za-z0-9][A-Za-z0-9ก-ฮ\-\/.]{5,30})/); // เลขกรมธรรม์บางบริษัทมีตัวอักษรไทย เช่น 07129-69101/กธ/037981-10
   if ((pn.match(/\d/g) || []).length >= 5) out.insPolicyNo = pn.replace(/[.\-\/]+$/, '');
   // ระยะเวลาคุ้มครอง: ใช้วันที่ที่มีป้ายกำกับก่อน ไม่มีก็หาคู่วันที่ที่ห่างกันราว 1 ปี
   var ds = findDates(text), lab = function (re) { var m = re.exec(text); if (!m) return ''; var after = findDates(text.slice(m.index + m[0].length, m.index + m[0].length + 40)); return after.length ? after[0].iso : ''; };
   var st = lab(/เริ่มต้น|เริ่มคุ้มครอง|ตั้งแต่(?:วันที่)?|from/i), en = lab(/สิ้นสุด|ถึง(?:วันที่)?|\bto\b/i);
+  var en0 = en;
   if (!(st && en && dayDiff(st, en) > 0)) {
     st = en = '';
     for (var a = 0; a < ds.length && !en; a++) for (var b = a + 1; b < ds.length; b++) { var dd = dayDiff(ds[a].iso, ds[b].iso); if (dd >= 330 && dd <= 800) { st = ds[a].iso; en = ds[b].iso; break; } }
   }
+  if (!en && en0) en = en0; // มีแต่วันสิ้นสุด (เช่น สติกเกอร์กรมธรรม์) ก็เก็บไว้
   if (st) out.insStart = st; if (en) out.insExp = en;
   var sum = num(pick(/ทุนประกัน(?:ภัย)?|จำนวนเงินเอาประกัน|sum\s*insured/i, /([\d,]{5,}(?:\.\d{1,2})?)/)); if (sum && Number(sum) >= 10000) out.insSum = sum;
-  var prem = num(pick(/เบี้ยประกัน(?:ภัย)?\s*รวม(?:ภาษี)?(?:อากร)?|เบี้ยรวม|รวมเบี้ยประกัน|total\s*premium/i, /([\d,]+\.\d{2}|[\d,]{3,})/) || pick(/เบี้ยประกัน(?:ภัย)?/i, /([\d,]+\.\d{2})/));
+  var prem = num(pick(/รวมเป็นเงิน/i, /([\d,]+\.\d{2})/) || pick(/เบี้ยประกัน(?:ภัย)?\s*รวม(?:ภาษี)?(?:อากร)?|เบี้ยรวม|รวมเบี้ยประกัน|total\s*premium/i, /([\d,]+\.\d{2}|[\d,]{3,})/) || pick(/เบี้ยประกัน(?:ภัย)?/i, /([\d,]+\.\d{2})/));
   if (prem && Number(prem) > 0) out.insPremium = prem;
   var dl = lines.filter(function (l) { return /ค่าเสียหายส่วนแรก|deductible|excess/i.test(l); })[0] || '';
-  var ded = dl && !/ไม่มี|none|nil/i.test(dl) ? num(pick(/ค่าเสียหายส่วนแรก|deductible|excess/i, /([\d,]{3,}(?:\.\d{1,2})?)/)) : ''; // "ไม่มี" = ไม่มีค่าเสียหายส่วนแรก
+  var ded = dl && !/ไม่มี|none|nil|(?:ค่าเสียหายส่วนแรก|deductible|excess)\s*[-–—]/i.test(dl) ? num(pick(/ค่าเสียหายส่วนแรก|deductible|excess/i, /([\d,]{3,}(?:\.\d{1,2})?)/)) : ''; // "ไม่มี" = ไม่มีค่าเสียหายส่วนแรก
   if (ded && Number(ded) > 0 && !(lines.indexOf(dl) >= 0 && /ไม่มี|none|nil/i.test(lines[lines.indexOf(dl) + 1] || '') && !/[\d]{3,}/.test(dl))) out.insDeduct = ded;
   var rh = text.search(/ซ่อมห้าง|ซ่อมศูนย์/), ru = text.search(/ซ่อมอู่/);
-  if (rh >= 0 && (ru < 0 || rh < ru)) out.insRepair = 'ซ่อมห้าง'; else if (ru >= 0) out.insRepair = 'ซ่อมอู่';
+  if (rh >= 0 && ru >= 0) { /* มีทั้งสองคำ = ช่องติ๊กเลือก OCR แยกไม่ได้ว่าติ๊กอันไหน ปล่อยว่างให้เลือกเอง */ }
+  else if (rh >= 0) out.insRepair = 'ซ่อมห้าง'; else if (ru >= 0) out.insRepair = 'ซ่อมอู่';
   var ph = pick(/แจ้งอุบัติเหตุ|แจ้งเหตุ|สายด่วน|call\s*center|hotline|ศูนย์บริการลูกค้า|ติดต่อ|โทร(?:ศัพท์)?/i, /(0\d[\d\-\s]{7,11}\d|1\d{3})(?!\d)/);
   if (ph) out.insPhone = ph.replace(/\s+/g, '');
   var pl = pick(/ทะเบียน(?:รถ)?(?:\s*เลขที่)?/, /((?:[0-9]\s?)?[ก-ฮ]{1,3}\s?-?\s?[0-9]{1,4})(?![0-9])/); // ทะเบียนในเอกสาร ใช้เทียบกับรถ
@@ -1084,7 +1087,9 @@ function parseActTaxText(raw) {
   if (pl) out._plate = pl[1].replace(/[\s\-]/g, '');
   var after = function (re, span) { var m = re.exec(text); if (!m) return ''; var d = findDates(text.slice(m.index + m[0].length, m.index + m[0].length + (span || 40))); return d.length ? d[0].iso : ''; };
   var isTax = /วันสิ้นอายุภาษี|ภาษีปีต่อไป|ค่าภาษีรถ|ใบเสร็จรับเงิน\s*กรมการขนส่ง/.test(text);
-  var isAct = /ผู้ประสบภัยจากรถ|พ\.\s?ร\.\s?บ|compulsory\s*motor/i.test(text) && !/ภาคสมัครใจ/.test(text);
+  // พ.ร.บ.: ตัวชี้ชัดคือ "ผู้ประสบภัยจากรถ"/compulsory ส่วนคำว่า "พ.ร.บ." เฉยๆ มักโผล่ในกรมธรรม์ภาคสมัครใจ ("ไม่รวม พ.ร.บ.") จึงนับเมื่อไม่มีร่องรอยของกรมธรรม์ภาคสมัครใจ
+  var volMark = /ทุนประกัน|เงินเอาประกัน|ประเภท\s*[123]\b|ชั้น\s*[123]\b|ไฟไหม้|ความเสียหายต่อ(?:ตัว)?รถ|ภาคสมัครใจ|ซ่อมอู่|ซ่อมห้าง/.test(text);
+  var isAct = /ผู้ประสบภัยจากรถ|compulsory\s*motor/i.test(text) || (/พ\.\s?ร\.\s?บ/.test(text) && !volMark);
   if (isTax) {
     var t = after(/วันสิ้นอายุภาษี/) || after(/วันสิ้นอายุ/);
     if (t) { out.kind = 'tax'; out.taxExp = t; }
@@ -2276,8 +2281,8 @@ async function mobBatch(files) {
     try {
       if (f.type === 'application/pdf' && f.size > 4 * 1024 * 1024) throw new Error('PDF ใหญ่เกิน 4 MB');
       it.data = f.type === 'application/pdf' ? await readDataUrl(f) : await shrinkTo(f, 2200, 0.9);
-      var r = await call('ocrRegDoc', { file: it.data, pin: S.pin }); it.text = r.text; it.kind = docKind(r.text);
-      var car = findCarInText(r.text); if (car) it.carId = car.id;
+      var oa = await ocrAuto(it.data); it.data = oa.data; it.text = oa.r.text; it.kind = oa.kind;
+      var car = findCarInText(it.text); if (car) it.carId = car.id;
     } catch (e) { it.err = e.message; }
     items.push(it);
   }
@@ -2321,8 +2326,35 @@ function batchOpen(key) {
   var g = batchGroups().filter(function (x) { return x.key === key; })[0]; if (!g) return;
   var car = key[0] === 'c' ? S.cars.filter(function (c) { return c.id === key.slice(1); })[0] : null;
   S.edit = car ? car.id : ''; S.carForm = true; S.mobBatch.cur = key; render(); window.scrollTo(0, 0);
-  g.items.forEach(function (it) { if (it.kind === 'reg') applyRegOcr({ text: it.text }, it.data); else applyPolicyOcr({ text: it.text }, it.data); });
+  var richness = function (it) { return Object.keys(parsePolicyText(it.text)).length + (it.kind === 'pol' ? 0 : 100); }; // ใบที่ข้อมูลครบสุดใส่ท้ายสุด จะเป็นไฟล์กรมธรรม์ที่เก็บ (สติกเกอร์/ใบเสร็จมาก่อน)
+  g.items.slice().sort(function (a, b) { return richness(a) - richness(b); }).forEach(function (it) { if (it.kind === 'reg') applyRegOcr({ text: it.text }, it.data); else applyPolicyOcr({ text: it.text }, it.data); });
   toast('กรอกให้จาก ' + g.items.length + ' เอกสาร ตรวจแล้วกดบันทึก', 'ok');
+}
+// หมุนรูป (องศา 90/270) ด้วย canvas คืน dataURL ใหม่ ใช้เมื่อเอกสารถูกถ่ายเอียง/ตะแคงจน OCR อ่านไม่ออก
+function rotateDataUrl(url, deg) {
+  return new Promise(function (res, rej) {
+    var im = new Image();
+    im.onload = function () {
+      var c = document.createElement('canvas'); c.width = im.height; c.height = im.width;
+      var x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(im, -im.width / 2, -im.height / 2);
+      res(c.toDataURL('image/jpeg', 0.9));
+    };
+    im.onerror = function () { rej(new Error('หมุนรูปไม่สำเร็จ')); };
+    im.src = url;
+  });
+}
+// OCR แล้วแยกชนิด ถ้าแยกไม่ได้และเป็นรูปภาพ ลองหมุน 90° และ 270° (เอกสารถ่ายตะแคง) คืน { r, data, kind }
+async function ocrAuto(data) {
+  var r = await call('ocrRegDoc', { file: data, pin: S.pin }), kind = docKind(r.text);
+  if (kind || /^data:application\/pdf/.test(data)) return { r: r, data: data, kind: kind };
+  var degs = [90, 270];
+  for (var i = 0; i < degs.length; i++) {
+    try {
+      var d2 = await rotateDataUrl(data, degs[i]), r2 = await call('ocrRegDoc', { file: d2, pin: S.pin }), k2 = docKind(r2.text);
+      if (k2) return { r: r2, data: d2, kind: k2 };
+    } catch (e) { /* ลองมุมถัดไป */ }
+  }
+  return { r: r, data: data, kind: '' };
 }
 async function mobSnap(file) {
   var msg = function (h) { var m = $('#mobSnapMsg'); if (m) m.innerHTML = h; };
@@ -2330,7 +2362,7 @@ async function mobSnap(file) {
     if (file.type === 'application/pdf' && file.size > 4 * 1024 * 1024) throw new Error('ไฟล์ PDF ใหญ่เกิน 4 MB');
     msg('<span class="mute">กำลังอ่านเอกสาร อาจใช้เวลา 10-20 วินาที...</span>');
     var data = file.type === 'application/pdf' ? await readDataUrl(file) : await shrinkTo(file, 2200, 0.9);
-    var r = await call('ocrRegDoc', { file: data, pin: S.pin }), kind = docKind(r.text), car = findCarInText(r.text);
+    var oa = await ocrAuto(data), r = oa.r, kind = oa.kind, car = findCarInText(r.text); data = oa.data;
     if (!kind) return msg('<span class="cd-warn">อ่านไม่ออกว่าเป็นเอกสารอะไร ลองถ่ายให้ตรง ชัด ไม่มีแสงสะท้อน หรือเลือกเมนูด้านล่างแทน</span>');
     if (!car && kind !== 'reg') return msg('<span class="cd-warn">อ่านเป็น' + DOC_KIND_NAME[kind] + ' แต่ไม่พบทะเบียนในเอกสารที่ตรงกับรถในระบบ กรุณาเลือกจากเมนูด้านล่างว่าเป็นของรถคันไหน</span>');
     S.edit = car ? car.id : ''; S.carForm = true; S.mobPick = ''; render(); window.scrollTo(0, 0);
