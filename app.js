@@ -1052,10 +1052,12 @@ function parsePolicyText(raw) {
   var pn = pick(/กรมธรรม์(?:ประกันภัย)?เลขที่|เลขที่กรมธรรม์|เลขกรมธรรม์|หมายเลขกรมธรรม์|policy\s*(?:no|number)\.?|^กรมธรรม์(?=\s*\d)/i, /((?=[A-Za-z0-9ก-ฮ\-\/.]*\d{4})[A-Za-z0-9][A-Za-z0-9ก-ฮ\-\/.]{5,30})/); // เลขกรมธรรม์บางบริษัทมีตัวอักษรไทย เช่น 07129-69101/กธ/037981-10
   if ((pn.match(/\d/g) || []).length >= 5) out.insPolicyNo = pn.replace(/[.\-\/]+$/, '');
   // ระยะเวลาคุ้มครอง: ใช้วันที่ที่มีป้ายกำกับก่อน ไม่มีก็หาคู่วันที่ที่ห่างกันราว 1 ปี
+  // ประโยคเงื่อนไขท้ายเอกสาร (เช่น "กรมธรรม์ที่เริ่มคุ้มครองตั้งแต่วันที่ 1 มิถุนายน 2568 จะได้รับ...") ไม่ใช่ระยะเวลาคุ้มครองของใบนี้
+  text = text.replace(/กรมธรรม์ที่เริ่มคุ้มครองตั้งแต่[^\n]*/g, '');
   var ds = findDates(text), lab = function (re) { var m = re.exec(text); if (!m) return ''; var after = findDates(text.slice(m.index + m[0].length, m.index + m[0].length + 40)); return after.length ? after[0].iso : ''; };
   var st = lab(/เริ่มต้น|เริ่มคุ้มครอง|ตั้งแต่(?:วันที่)?|from/i), en = lab(/สิ้นสุด|ถึง(?:วันที่)?|\bto\b/i);
   var en0 = en;
-  if (!(st && en && dayDiff(st, en) > 0)) {
+  if (!(st && en && dayDiff(st, en) >= 28 && dayDiff(st, en) <= 800)) { // ระยะคุ้มครองต้องอยู่ราว 1 เดือน-2 ปี ไม่งั้นถือว่าอ่านวันผิดและหาคู่วันที่แทน
     st = en = '';
     for (var a = 0; a < ds.length && !en; a++) for (var b = a + 1; b < ds.length; b++) { var dd = dayDiff(ds[a].iso, ds[b].iso); if (dd >= 330 && dd <= 800) { st = ds[a].iso; en = ds[b].iso; break; } }
   }
