@@ -1320,3 +1320,4 @@ header.carhead .hright { display:none; }
 .fb-grid { grid-template-columns:1fr 1fr; }
 .fb-res { margin-top:8px; padding:10px 12px; border-radius:12px; background:var(--input); border:1px dashed var(--line); font-size:15px; }
 .fb-res b { color:var(--ok); font-size:17px; }
+.fuelchips { display:contents; } .fuelchips.hide { display:none; }

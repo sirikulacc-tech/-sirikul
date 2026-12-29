@@ -1419,7 +1419,9 @@ function fuelLine(e) {
   if (e.type !== 'น้ำมัน' || !(Number(e.liters) > 0)) return '';
   return [e.fuelType ? esc(e.fuelType) : '', f2(e.liters) + ' ลิตร', e.pricePerL !== '' && e.pricePerL != null ? f2(e.pricePerL) + ' บาท/ลิตร' : ''].filter(Boolean).join(' · ');
 }
+function isEV(c) { return !!c && /ไฟฟ้า|\bEV\b|BEV/i.test(String(c.fuel || '')) && !/ไฮบริด|hybrid/i.test(String(c.fuel || '')); }
 function fuelCard(car) {
+  if (isEV(car)) return '';
   var st = fuelStats(car.plate);
   if (!st.count) return '<div class="card fuelcard"><h2>⛽ การกินน้ำมัน</h2><div class="mute" style="font-size:14px">ยังไม่มีข้อมูล เมื่อบันทึกค่าน้ำมัน (ใส่ราคาต่อลิตร เลขไมล์ และเติมเต็มถัง) ระบบจะคำนวณ กม./ลิตร ให้</div></div>';
   var kv = function (k, v) { return '<div class="kv"><span>' + k + '</span><span>' + v + '</span></div>'; };
@@ -1453,8 +1455,8 @@ function viewExpense() {
   return '<form class="card xform" id="fExpense"><div class="xhead"><h2>บันทึกค่าใช้จ่าย</h2><span class="mute">ค่าซ่อมบำรุงไปที่เมนู "ซ่อมบำรุง"</span></div>' + carRow +
     '<div class="rhead"><span>ขั้นที่ <b class="rsn">1</b> จาก 3</span><div class="rdots"><i class="on"></i><i></i><i></i></div></div>' +
     '<div class="rstep" data-rstep="1"><div class="rq">ค่าใช้จ่ายเรื่องอะไร?</div><div class="rhelp">แตะเลือกประเภทค่าใช้จ่าย</div>' +
-    '<div class="tchips">' + S.types.map(function (t) { return t === 'น้ำมัน' ? '<button type="button" class="tchip" data-etype="น้ำมัน" data-fmode="baht">⛽ น้ำมัน · เป็นบาท</button><button type="button" class="tchip" data-etype="น้ำมัน" data-fmode="lit">⛽ น้ำมัน · เป็นลิตร</button>' : '<button type="button" class="tchip" data-etype="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
-    '<div class="hide"><select name="type">' + S.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="tchips">' + S.types.map(function (t) { return t === 'น้ำมัน' ? '<span class="fuelchips' + (isEV(car) ? ' hide' : '') + '"><button type="button" class="tchip" data-etype="น้ำมัน" data-fmode="baht">⛽ น้ำมัน · เป็นบาท</button><button type="button" class="tchip" data-etype="น้ำมัน" data-fmode="lit">⛽ น้ำมัน · เป็นลิตร</button></span>' : '<button type="button" class="tchip" data-etype="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+    '<div class="rhelp evnote' + (isEV(car) ? '' : ' hide') + '">⚡ รถไฟฟ้าไม่มีค่าน้ำมัน ค่าชาร์จไฟให้เลือก "อื่นๆ" แล้วใส่หมายเหตุว่าชาร์จไฟ</div><div class="hide"><select name="type">' + S.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
     '<div class="rstep hide" data-rstep="2"><div class="rq eqt">ใส่จำนวนเงิน</div><div class="rhelp eqh"></div>' +
     '<div id="amtTop"><div id="amtBlock"><label id="amtLbl">จำนวนเงิน (บาท)</label><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div></div>' +
     '<div id="fuelBox" class="fuelbox hide">' + fuelInner(car) + '</div>' +
@@ -1559,6 +1561,7 @@ function bindExpense() {
   if (ps) ps.addEventListener('change', function () {
     var c = S.cars.filter(function (x) { return x.plate === ps.value; })[0]; if (!c) return;
     S.plate = c.plate; $('#amtTop').appendChild($('#amtBlock')); box.innerHTML = fuelInner(c); bindBox(); sync();
+    var ev = isEV(c); f.querySelectorAll('.fuelchips').forEach(function (x) { x.classList.toggle('hide', ev); }); var en = f.querySelector('.evnote'); if (en) en.classList.toggle('hide', !ev);
   });
   bindBox(); sync();
 }
@@ -1816,7 +1819,7 @@ function carCards(list) {
       '<button type="button" class="tlbtn" data-act="timeline" data-id="' + esc(c.id) + '">' + ic('clock', 16) + 'ไทม์ไลน์</button></div>' +
       '<div class="cc-stats"><div class="cc-stat"><span>เลขไมล์ล่าสุด</span><b>' + (c.lastOdo === '' ? '-' : km(c.lastOdo) + ' <small>กม.</small>') + '</b></div>' +
       '<div class="cc-stat"><span>' + ic('wrench', 14) + ' เช็คระยะถัดไป</span>' + svc + '</div>' +
-      (function () { var fs = fuelStats(c.plate); return '<div class="cc-stat cc-fuel"><span>⛽ อัตราสิ้นเปลือง</span>' + (fs.kmpl !== null ? '<b>' + f1(fs.kmpl) + ' <small>กม./ลิตร</small></b>' : '<span class="chip na">' + (fs.count ? 'รอข้อมูลเพิ่ม' : 'ยังไม่มีข้อมูล') + '</span>') + '</div>'; })() + '</div>' +
+      (function () { if (isEV(c)) return '<div class="cc-stat cc-fuel"><span>⚡ รถไฟฟ้า</span><span class="chip na">ไม่ใช้น้ำมัน</span></div>'; var fs = fuelStats(c.plate); return '<div class="cc-stat cc-fuel"><span>⛽ อัตราสิ้นเปลือง</span>' + (fs.kmpl !== null ? '<b>' + f1(fs.kmpl) + ' <small>กม./ลิตร</small></b>' : '<span class="chip na">' + (fs.count ? 'รอข้อมูลเพิ่ม' : 'ยังไม่มีข้อมูล') + '</span>') + '</div>'; })() + '</div>' +
       '<div class="cc-due">' + tile('พ.ร.บ.', c.actExp) + tile('ภาษี', c.taxExp) + tile('ประกัน', c.insExp) + '</div>' +
       (c.insurer || c.insClass || c.insPolicyNo ? '<div class="cc-ins">' + ic('shield', 14) + '<span>' + esc([c.insurer, c.insClass, c.insPolicyNo ? 'เลขที่ ' + c.insPolicyNo : ''].filter(Boolean).join(' · ')) + '</span></div>' : '') +
       (c.regDocId ? '' : '<div class="nodoc-note">' + ic('info', 14) + 'ยังไม่มีสำเนาทะเบียน</div>') +
