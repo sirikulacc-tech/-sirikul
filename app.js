@@ -710,6 +710,7 @@ function viewCar() {
     (bookable(car) ? mRow('resv', '📅', 'จองรถ', resvSub(car)) : '') +
     mRow('info', '📋', 'ข้อมูลรถ', 'รายละเอียดรถ ภาษี พ.ร.บ. ประกัน สำเนาทะเบียน') +
     mRow('history', '🕘', 'ประวัติการใช้งาน', 'ใครใช้ เมื่อไหร่ ไปไหน') +
+    mRow('exp', '💰', 'ค่าใช้จ่ายของรถคันนี้', 'สรุปรายเดือน แยกประเภท และรายการทั้งหมด') +
     mRow('maint', '🔧', 'ประวัติซ่อมบำรุง', 'งานซ่อมและเช็คระยะ') + '</div>';
   if (!S.locked) h += '<select id="pickCar" class="pick" aria-label="เปลี่ยนรถ">' + S.cars.filter(function (c) { return bookable(c) || c.plate === car.plate; }).map(function (c) {
     return '<option value="' + esc(c.plate) + '"' + (c.plate === car.plate ? ' selected' : '') + '>เปลี่ยนรถ: ' + esc(c.plate) + ' ' + esc(c.model) + '</option>';
@@ -724,11 +725,11 @@ function mRow(k, emo, title, sub, primary) {
 
 /* ---------- หน้าย่อยของรถ (แถบด้านบนอยู่ที่เดิม ปัดขวาเพื่อย้อนกลับ) ---------- */
 function subPage(car, t) {
-  var title = { trip: t ? 'คืนรถ' : 'เบิกรถ', newdriver: 'เพิ่มชื่อคนขับ', history: 'ประวัติการใช้งาน', info: 'ข้อมูลรถ', maint: 'ประวัติซ่อมบำรุง', resv: 'จองรถ' }[S.sub] || '';
-  var body = S.sub === 'trip' ? viewTrip(car, t) : S.sub === 'newdriver' ? viewNewDriver() : S.sub === 'history' ? viewHistory(car) : S.sub === 'info' ? viewInfo(car) : S.sub === 'resv' ? viewResv(car) : viewMaint(car);
+  var title = { trip: t ? 'คืนรถ' : 'เบิกรถ', newdriver: 'เพิ่มชื่อคนขับ', history: 'ประวัติการใช้งาน', info: 'ข้อมูลรถ', maint: 'ประวัติซ่อมบำรุง', resv: 'จองรถ', exp: 'ค่าใช้จ่ายของรถ' }[S.sub] || '';
+  var body = S.sub === 'trip' ? viewTrip(car, t) : S.sub === 'newdriver' ? viewNewDriver() : S.sub === 'history' ? viewHistory(car) : S.sub === 'info' ? viewInfo(car) : S.sub === 'resv' ? viewResv(car) : S.sub === 'exp' ? viewCarExp(car) : viewMaint(car);
   var anim = S.lastSheet === S.sub ? '' : ' slidein'; S.lastSheet = S.sub;
   return '<div class="subpage' + anim + '">' + (S.sub === 'newdriver' ? '<button class="backlink" data-act="sub" data-s="trip">← กลับไปเบิกรถ</button>' : '<button class="backlink" data-act="closesheet">← กลับเมนูรถ</button>') +
-    '<h2 class="sp-title">' + title + '</h2>' + (S.sub === 'history' || S.sub === 'resv' ? swipeDots(car) : '') + body + '<div class="swipe-hint">ปัดขวาเพื่อย้อนกลับ</div></div>';
+    '<h2 class="sp-title">' + title + '</h2>' + (S.sub === 'history' || S.sub === 'resv' || S.sub === 'exp' ? swipeDots(car) : '') + body + '<div class="swipe-hint">ปัดขวาเพื่อย้อนกลับ</div></div>';
 }
 function openSheet(k) {
   S.sub = k; S.mopen = false; S.mdef = '';
@@ -757,7 +758,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.
 })();
 /* ---------- ปัดซ้าย/ขวาที่หัวทะเบียนเพื่อเปลี่ยนรถ ---------- */
 // รถที่ปัดสลับได้: รถที่เบิกได้ทุกคัน + คันที่เปิดอยู่ (รถกรรมการ/ไม่ต้องเบิก ไม่โผล่ให้ปัดไปหา)
-function swipeSub() { return !S.sub || S.sub === 'history' || S.sub === 'resv'; } // หน้าที่ปัดป้ายทะเบียนเปลี่ยนรถได้
+function swipeSub() { return !S.sub || S.sub === 'history' || S.sub === 'resv' || S.sub === 'exp'; } // หน้าที่ปัดป้ายทะเบียนเปลี่ยนรถได้
 function swipeCars() { var cur = curCar(); return S.cars.filter(function (c) { return bookable(c) || (cur && c.id === cur.id); }); }
 // แถวใต้แถบหัวหน้ารถ: จุดบอกลำดับรถ (ถ้ามีหลายคัน) + ปุ่มปรับธีมสว่าง/มืด (และเต็มจอถ้าเครื่องรองรับ) ที่ย้ายมาจากมุมขวาบนของแถบหัว
 function swipeDots(car) {
@@ -922,6 +923,37 @@ function viewHistory(car) {
       '<br><span class="mute">ไมล์ ' + esc(u.odoStart) + (u.odoEnd !== '' ? ' → ' + esc(u.odoEnd) : '') + ' · ' + km + '</span>' + (u.issue ? '<br><span class="issue-line">⚠️ ' + esc(u.issue) + '</span>' : '') +
       links(u.images) + links(u.returnImages) + '</div>';
   }).join('') : '<div class="mute">ยังไม่มีประวัติการใช้</div>') + '</div>';
+}
+
+/* ---------- ค่าใช้จ่ายของรถแต่ละคัน (รวมค่าใช้จ่ายทั่วไปและค่าซ่อมบำรุง ย้อนหลัง 12 เดือน) ---------- */
+function carCosts(plate) {
+  var rows = [];
+  (S.allExp || []).forEach(function (e) { if (e.plate === plate && Number(e.amount) > 0) rows.push({ date: String(e.date).slice(0, 10), type: e.type, amount: Number(e.amount), note: e.note, who: e.name, images: e.images, e: e }); });
+  (S.maint || []).forEach(function (m) { if (m.plate === plate && Number(m.cost) > 0 && m.date >= ago12()) rows.push({ date: String(m.date).slice(0, 10), type: 'ซ่อมบำรุง', amount: Number(m.cost), note: [m.type, m.detail, m.shop].filter(Boolean).join(' · '), who: m.name, images: m.images, maint: true }); });
+  return rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+}
+function ago12() { var d = new Date(); d.setFullYear(d.getFullYear() - 1); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function viewCarExp(car) {
+  var all = carCosts(car.plate), months = {};
+  all.forEach(function (r) { months[r.date.slice(0, 7)] = 1; });
+  var ml = Object.keys(months).sort().reverse();
+  var sel = S.xm && months[S.xm] ? S.xm : '';
+  var rows = sel ? all.filter(function (r) { return r.date.slice(0, 7) === sel; }) : all;
+  var total = rows.reduce(function (t, r) { return t + r.amount; }, 0), by = {};
+  rows.forEach(function (r) { by[r.type] = (by[r.type] || 0) + r.amount; });
+  var types = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
+  var mlabel = function (k) { var a = k.split('-'); return MONTHS_S[Number(a[1]) - 1] + ' ' + String((Number(a[0]) + 543) % 100); };
+  var liters = rows.reduce(function (t, r) { return t + (r.e && r.e.type === 'น้ำมัน' && Number(r.e.liters) > 0 ? Number(r.e.liters) : 0); }, 0);
+  var h = '<div class="card xsum"><div class="xs-top"><span class="mute">' + (sel ? 'เดือน ' + mlabel(sel) : 'รวม 12 เดือนล่าสุด') + '</span><select id="xmSel" aria-label="เลือกเดือน"><option value="">ทั้งหมด (12 เดือน)</option>' +
+    ml.map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + mlabel(k) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="xs-total">' + baht(total) + ' <em>บาท</em></div><div class="mute" style="font-size:13.5px">' + rows.length + ' รายการ' + (liters ? ' · น้ำมัน ' + f2(liters) + ' ลิตร' : '') + '</div>' +
+    (types.length ? '<div class="xs-bars">' + types.map(function (t) { var pc = total ? Math.max(3, Math.round(by[t] / total * 100)) : 0; return '<div class="xs-bar"><div class="xb-l"><span>' + esc(t) + '</span><b>' + baht(by[t]) + '</b></div><div class="xb-t"><i style="width:' + pc + '%"></i></div></div>'; }).join('') + '</div>' : '') + '</div>';
+  h += '<div class="card"><h2>รายการ (' + rows.length + ')</h2>' + (rows.length ? rows.map(function (r) {
+    var fuel = r.e && r.e.type === 'น้ำมัน' && Number(r.e.liters) > 0 ? '<br><span class="mute">' + esc(r.e.fuelType || '') + ' ' + f2(r.e.liters) + ' ลิตร' + (Number(r.e.pricePerL) > 0 ? ' × ' + f2(r.e.pricePerL) : '') + (r.e.station ? ' · ' + esc(r.e.station) : '') + '</span>' : '';
+    return '<div class="row xrow"><div class="xr-l"><b>' + esc(r.type) + '</b> <span class="mute">' + thDate(r.date) + '</span>' + (r.note ? '<br><span class="mute">' + esc(r.note) + '</span>' : '') + fuel + (r.who ? '<br><span class="mute">บันทึกโดย ' + esc(r.who) + '</span>' : '') + links(r.images) + '</div><div class="xr-r">' + baht(r.amount) + '</div></div>';
+  }).join('') : '<div class="mute">ยังไม่มีค่าใช้จ่ายของรถคันนี้' + (sel ? 'ในเดือนนี้' : '') + '</div>') + '</div>' +
+    '<div class="mute" style="font-size:13px;text-align:center;margin-top:6px">รวมค่าซ่อมบำรุงที่บันทึกในเมนู "ซ่อมบำรุง" ด้วย · ไม่รวมเบี้ยประกัน</div>';
+  return h;
 }
 
 var SERVICE = 'ตรวจเช็คตามระยะ';
@@ -1787,7 +1819,7 @@ function carCards(list) {
       (c.insurer || c.insClass || c.insPolicyNo ? '<div class="cc-ins">' + ic('shield', 14) + '<span>' + esc([c.insurer, c.insClass, c.insPolicyNo ? 'เลขที่ ' + c.insPolicyNo : ''].filter(Boolean).join(' · ')) + '</span></div>' : '') +
       (c.regDocId ? '' : '<div class="nodoc-note">' + ic('info', 14) + 'ยังไม่มีสำเนาทะเบียน</div>') +
       (function () { var di = dueItems(c); return di.length ? '<div class="nodoc-note due-note">' + ic('info', 14) + 'ใกล้ต่ออายุ: ' + di.map(function (x) { return x.name + (x.n < 0 ? ' (เกิน)' : ' (' + x.n + ' วัน)'); }).join(' · ') + ' — ต่อแล้วกด "อัปเดตวันที่" แล้วถ่ายเอกสารใหม่</div>' : ''; })() +
-      '<div class="cc-act"><button class="small" data-act="editcar" data-id="' + esc(c.id) + '">' + ic('edit', 15) + (dueItems(c).length ? 'อัปเดตวันที่' : 'แก้ไขข้อมูล') + '</button><button class="small ghost" data-act="asub" data-s="qr">' + ic('qr', 15) + 'QR</button><button class="small line" data-act="removecar" data-id="' + esc(c.id) + '">นำออก</button></div></div>';
+      '<div class="cc-act"><button class="small" data-act="editcar" data-id="' + esc(c.id) + '">' + ic('edit', 15) + (dueItems(c).length ? 'อัปเดตวันที่' : 'แก้ไขข้อมูล') + '</button><button class="small ghost" data-act="carexp" data-p="' + esc(c.plate) + '">ค่าใช้จ่าย</button><button class="small ghost" data-act="asub" data-s="qr">' + ic('qr', 15) + 'QR</button><button class="small line" data-act="removecar" data-id="' + esc(c.id) + '">นำออก</button></div></div>';
   }).join('') + '</div>';
 }
 function admCars() {
@@ -2691,6 +2723,7 @@ function bindForms() {
     S.df.q = dq.value; var pos = dq.selectionStart; render();
     var n = $('#dq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
   });
+  var xm = $('#xmSel'); if (xm) xm.addEventListener('change', function () { S.xm = xm.value; render(); });
   var pc = $('#pickCar'); if (pc) pc.addEventListener('change', function () { S.plate = pc.value; render(); });
   document.querySelectorAll('[data-act]').forEach(function (b) {
     b.addEventListener('click', function (e) {
@@ -2763,6 +2796,7 @@ function bindForms() {
       else if (a === 'editcar') { S.edit = b.dataset.id; S.carForm = true; render(); focusCarForm(); }
       else if (a === 'newcar') { S.edit = ''; S.carForm = true; S.asub = 'cars'; render(); focusCarForm(); }
       else if (a === 'closecar') { S.edit = ''; S.carForm = false; S.tl = ''; S.drvForm = false; S.drvEdit = ''; render(); }
+      else if (a === 'carexp') { S.plate = b.dataset.p; S.tab = 'car'; S.xm = ''; openSheet('exp'); }
       else if (a === 'mergecar') mergeCar(b.dataset.id);
       else if (a === 'removecar') setCarActive(b.dataset.id, 'N');
       else if (a === 'restorecar') setCarActive(b.dataset.id, 'Y');

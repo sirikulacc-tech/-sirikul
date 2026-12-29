@@ -1299,3 +1299,15 @@ header.carhead .hright { display:none; }
 .batchg > button { margin-top:10px; width:100%; }
 .chg { font-size:13.5px; margin-top:4px; }
 .chg s { text-decoration:line-through; }
+/* ค่าใช้จ่ายของรถ */
+.xsum .xs-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.xsum .xs-top select { width:auto; max-width:60%; margin:0; padding:8px 10px; font-size:14px; }
+.xs-total { font-size:34px; font-weight:800; line-height:1.15; margin:6px 0 2px; }
+.xs-total em { font-size:16px; font-style:normal; font-weight:600; color:var(--mute,#6b7a74); }
+.xs-bars { margin-top:12px; display:grid; gap:9px; }
+.xb-l { display:flex; justify-content:space-between; font-size:14px; }
+.xb-t { height:8px; border-radius:6px; background:var(--line,#e4ece8); overflow:hidden; margin-top:3px; }
+.xb-t i { display:block; height:100%; background:linear-gradient(90deg,var(--ok,#0a8a5f),var(--warn,#e0a100)); border-radius:6px; }
+.xrow { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+.xrow .xr-l { min-width:0; overflow-wrap:anywhere; }
+.xrow .xr-r { font-weight:700; white-space:nowrap; }
