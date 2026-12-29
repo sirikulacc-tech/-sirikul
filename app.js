@@ -1453,7 +1453,7 @@ function viewExpense() {
   return '<form class="card xform" id="fExpense"><div class="xhead"><h2>บันทึกค่าใช้จ่าย</h2><span class="mute">ค่าซ่อมบำรุงไปที่เมนู "ซ่อมบำรุง"</span></div>' + carRow +
     '<div class="rhead"><span>ขั้นที่ <b class="rsn">1</b> จาก 3</span><div class="rdots"><i class="on"></i><i></i><i></i></div></div>' +
     '<div class="rstep" data-rstep="1"><div class="rq">ค่าใช้จ่ายเรื่องอะไร?</div><div class="rhelp">แตะเลือกประเภทค่าใช้จ่าย</div>' +
-    '<div class="tchips">' + S.types.map(function (t) { return '<button type="button" class="tchip" data-etype="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+    '<div class="tchips">' + S.types.map(function (t) { return t === 'น้ำมัน' ? '<button type="button" class="tchip" data-etype="น้ำมัน" data-fmode="baht">⛽ น้ำมัน · เป็นบาท</button><button type="button" class="tchip" data-etype="น้ำมัน" data-fmode="lit">⛽ น้ำมัน · เป็นลิตร</button>' : '<button type="button" class="tchip" data-etype="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
     '<div class="hide"><select name="type">' + S.types.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join('') + '</select></div></div>' +
     '<div class="rstep hide" data-rstep="2"><div class="rq eqt">ใส่จำนวนเงิน</div><div class="rhelp eqh"></div>' +
     '<div id="amtTop"><div id="amtBlock"><label id="amtLbl">จำนวนเงิน (บาท)</label><input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div></div>' +
@@ -1493,6 +1493,7 @@ function expSteps(f) {
       var fuel = b.dataset.etype === 'น้ำมัน';
       f.querySelector('.eqt').textContent = fuel ? 'ใส่รายละเอียดการเติมน้ำมัน' : 'ใส่จำนวนเงิน (' + b.dataset.etype + ')';
       f.querySelector('.eqh').textContent = fuel ? 'เลือกชนิดน้ำมัน กรอกเงิน (หรือลิตร) และราคาต่อลิตร ระบบคำนวณที่เหลือให้' : 'พิมพ์จำนวนเงินเป็นบาท';
+      if (fuel && b.dataset.fmode) { var fb = f.querySelector('[data-fm="' + b.dataset.fmode + '"]'); if (fb) fb.click(); }
       go(2); if (!fuel) setTimeout(function () { E['amount'].focus({ preventScroll: true }); }, 50);
     }
     else if (b.dataset.rnext === '2') next2();
