@@ -1825,6 +1825,11 @@ function carCards(list) {
   }).join('') + '</div>';
 }
 function admCars() {
+  if (S.acexp) {
+    var xc = S.cars.filter(function (c) { return c.plate === S.acexp; })[0];
+    if (xc) return '<div class="card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button class="small ghost" data-act="carexpback">← กลับรายการรถ</button>' + plateHtml(xc, 'sm') + '<span>' + esc(xc.model || '') + '</span></div>' + viewCarExp(xc);
+    S.acexp = '';
+  }
   if (!S.cars.length) return withDrawer(emptyState('car', 'ยังไม่มีรถในระบบ', 'กด "+ เพิ่มรถคันใหม่" ด้านบนเพื่อเริ่ม หรือถ่ายรูปสำเนาทะเบียนให้ระบบกรอกข้อมูลให้ได้'));
   if (S.cars.length <= 8) {
     var fOn = S.cf && S.cf.st && S.cf.st !== 'all', shown = fOn ? carRows() : S.cars;
@@ -2798,7 +2803,8 @@ function bindForms() {
       else if (a === 'editcar') { S.edit = b.dataset.id; S.carForm = true; render(); focusCarForm(); }
       else if (a === 'newcar') { S.edit = ''; S.carForm = true; S.asub = 'cars'; render(); focusCarForm(); }
       else if (a === 'closecar') { S.edit = ''; S.carForm = false; S.tl = ''; S.drvForm = false; S.drvEdit = ''; render(); }
-      else if (a === 'carexp') { S.plate = b.dataset.p; S.tab = 'car'; S.xm = ''; openSheet('exp'); }
+      else if (a === 'carexp') { S.acexp = b.dataset.p; S.xm = ''; render(); window.scrollTo(0, 0); }
+      else if (a === 'carexpback') { S.acexp = ''; render(); window.scrollTo(0, 0); }
       else if (a === 'mergecar') mergeCar(b.dataset.id);
       else if (a === 'removecar') setCarActive(b.dataset.id, 'N');
       else if (a === 'restorecar') setCarActive(b.dataset.id, 'Y');
