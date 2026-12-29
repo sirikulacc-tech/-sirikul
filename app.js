@@ -1436,7 +1436,7 @@ function fuelInner(car) {
   var st = fuelStats(car.plate);
   return '<div class="fb-top"><span class="fb-h">⛽ รายละเอียดน้ำมัน</span>' + (st.kmpl !== null ? '<span class="fb-stat">เฉลี่ย <b>' + f1(st.kmpl) + '</b> กม./ลิตร</span>' : '') + '</div>' +
     '<div class="fb-row2"><select name="fuelType" aria-label="ชนิดน้ำมัน">' + FUEL_TYPES.map(function (t) { return '<option' + (t === def ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
-    '<div class="fb-mode" role="group" aria-label="ใส่ข้อมูลที่เติมเป็น"><button type="button" data-fm="baht">บาท</button><button type="button" data-fm="lit">ลิตร</button></div></div>' +
+    '</div><div class="fb-pick"><span>จะกรอกที่เติมเป็น</span><div class="fb-mode" role="group" aria-label="ใส่ข้อมูลที่เติมเป็น"><button type="button" data-fm="baht">💵 เป็นบาท</button><button type="button" data-fm="lit">⛽ เป็นลิตร</button></div></div>' +
     '<div class="fb-grid" id="fbGrid"><div class="fbc fbc-amt" id="amtCell"></div>' +
     '<div class="fbc fbc-price"><label>บาท/ลิตร <span class="req">*</span></label><input name="pricePerL" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="' + (lp ? f2(lp) : '38.45') + '"></div>' +
     '<div class="fbc fbc-lit"><label id="litLbl">ลิตร</label><input name="liters" type="number" inputmode="decimal" min="0.01" step="0.01"></div></div>' +
@@ -1514,7 +1514,8 @@ function bindExpense() {
     var A = f.elements['amount'], P = f.elements['pricePerL'], L = f.elements['liters'], pv = Number(P.value), out = $('#fbCalc');
     if (mode === 'baht') { var a = Number(A.value); L.value = a > 0 && pv > 0 ? (a / pv).toFixed(2) : ''; }
     else { var l = Number(L.value); A.value = l > 0 && pv > 0 ? (l * pv).toFixed(2) : ''; }
-    out.innerHTML = pv > 0 && (pv < 10 || pv > 100) ? '<span class="cd-bad">ราคาต่อลิตร ' + f2(pv) + ' บาท ดูผิดปกติ</span>' : '';
+    var res = mode === 'baht' ? (L.value ? 'คำนวณได้ <b>' + f2(L.value) + ' ลิตร</b>' : 'ใส่จำนวนเงินและราคาต่อลิตร ระบบคำนวณลิตรให้เอง') : (A.value ? 'คำนวณได้ <b>' + f2(A.value) + ' บาท</b>' : 'ใส่จำนวนลิตรและราคาต่อลิตร ระบบคำนวณเงินให้เอง');
+    out.innerHTML = '<div class="fb-res">' + res + '</div>' + (pv > 0 && (pv < 10 || pv > 100) ? '<span class="cd-bad">ราคาต่อลิตร ' + f2(pv) + ' บาท ดูผิดปกติ</span>' : '');
   }
   function applyMode() {
     var g = $('#fbGrid'), A = f.elements['amount'], L = f.elements['liters'], on = isFuel();

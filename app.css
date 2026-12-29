@@ -1311,3 +1311,12 @@ header.carhead .hright { display:none; }
 .xrow { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
 .xrow .xr-l { min-width:0; overflow-wrap:anywhere; }
 .xrow .xr-r { font-weight:700; white-space:nowrap; }
+/* น้ำมัน: เลือกกรอกเป็นบาทหรือลิตร ช่องที่ระบบคำนวณซ่อนไว้ แสดงผลคำนวณเป็นข้อความแทน */
+.fb-pick { margin:6px 0 4px; }
+.fb-pick > span { display:block; font-size:13.5px; color:var(--mute); font-weight:600; margin-bottom:4px; }
+.fb-pick .fb-mode { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:4px; margin:0; }
+.fb-pick .fb-mode button { padding:12px 8px; font-size:15.5px; }
+.fb-grid.m-baht .fbc-lit, .fb-grid.m-lit .fbc-amt { display:none; }
+.fb-grid { grid-template-columns:1fr 1fr; }
+.fb-res { margin-top:8px; padding:10px 12px; border-radius:12px; background:var(--input); border:1px dashed var(--line); font-size:15px; }
+.fb-res b { color:var(--ok); font-size:17px; }
